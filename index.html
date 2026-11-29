@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chronometer Vault · Sealed Canon, 2067</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Space+Grotesk:wght@400;500;600;700&family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── TOKEN SYSTEM ─────────────────────────────────────────────────────────
+       Idea: a sealed chronometer vault, 2067 — every work is a capsule of
+       sound with its own pulse-rate, orbiting until a listener breaks its
+       seal. Tokens are named in the vault's own vocabulary.
+       ────────────────────────────────────────────────────────────────────────── */
+    :root {
+      /* Vault ground — deep instrument-bay void, faint violet bias, never flat black */
+      --ground:          #0A0B14;
+      --surface-low:     #10121F;
+      --surface-mid:     #171A2B;
+      --surface-raised:  #212440;
+
+      /* Ink */
+      --ink-1:    #EEF1FF;
+      --ink-2:    #9BA1C9;
+      --ink-3:    #5E6390;
+
+      /* Bioluminescent pulse — the capsule currently in hand, alive */
+      --session:         #3FF0C0;
+      --session-dim:     rgba(63, 240, 192, 0.12);
+      --session-line:    rgba(63, 240, 192, 0.30);
+      --session-glow:    rgba(63, 240, 192, 0.55);
+
+      /* Verdict glow — a seal already broken, a work already heard */
+      --verdict:         #FFB454;
+      --verdict-dim:     rgba(255, 180, 84, 0.14);
+      --verdict-glow:    rgba(255, 180, 84, 0.45);
+
+      /* Unresolved — unheard AND long (60m+): capsules drifting furthest from the dock */
+      --unresolved:      #FF6A9C;
+      --unresolved-dim:  rgba(255, 106, 156, 0.12);
+
+      /* Alert — destructive actions and system errors only, never status */
+      --alert:           #FF3B5C;
+
+      /* Secondary resonance — a quieter violet used only for seldom-used chrome */
+      --resonance:       #8B6CFF;
+      --resonance-dim:   rgba(139, 108, 255, 0.14);
+
+      /* Rules */
+      --rule:            rgba(180, 190, 255, 0.09);
+      --rule-soft:       rgba(180, 190, 255, 0.05);
+
+      /* Type — Fraunces breathes and swells at size (the vault's living voice),
+         Space Grotesk is the instrument-panel readout */
+      --font-docket:  'Fraunces', Georgia, serif;
+      --font-sys:     'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      /* Pixel readout — used sparingly, for instrument numerals and alerts only */
+      --font-pixel:   'Press Start 2P', monospace;
+
+      /* Spacing scale — 4px base */
+      --s1: 4px;
+      --s2: 8px;
+      --s3: 12px;
+      --s4: 16px;
+      --s5: 20px;
+      --s6: 24px;
+      --s7: 32px;
+      --s8: 48px;
+
+      /* Type scale */
+      --t-xs:   10px;
+      --t-sm:   11.5px;
+      --t-base: 13px;
+      --t-md:   15px;
+      --t-lg:   18px;
+      --t-xl:   24px;
+      --t-2xl:  34px;
+      --t-3xl:  52px;
+
+      /* Radius — capsules and seals curve; the ledger rows stay sharp on purpose */
+      --r-sm: 14px;
+      --r-md: 26px;
+      --r-capsule: 999px;
+      --r-blob: 42% 58% 61% 39% / 47% 43% 57% 53%;
+
+      /* Easing */
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-breath: cubic-bezier(0.37, 0, 0.63, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.5), transparent),
+        radial-gradient(1px 1px at 65% 75%, rgba(63,240,192,0.4), transparent),
+        radial-gradient(1.5px 1.5px at 85% 15%, rgba(139,108,255,0.5), transparent),
+        radial-gradient(1px 1px at 40% 85%, rgba(255,255,255,0.3), transparent),
+        var(--ground);
+      background-size: 240px 180px, 240px 180px, 300px 240px, 200px 160px, auto;
+      animation: vaultDustDrift 180s linear infinite;
+      color: var(--ink-1);
+      font-family: var(--font-sys);
+      font-size: var(--t-base);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+    }
+    button { cursor: pointer; }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid var(--session);
+      outline-offset: 2px;
+    }
+
+    /* ─── ANIMATIONS — the vault's vital signs ───────────────────────────────── */
+    @keyframes slowOrbit {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+    @keyframes dossierReveal {
+      from { opacity: 0; transform: translateY(4px) scale(0.99); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes skeletonPulse {
+      0%, 100% { opacity: 0.25; }
+      50%       { opacity: 0.45; }
+    }
+    @keyframes capsuleBreathe {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 1px var(--rule), 0 0 28px -6px var(--session-glow); }
+      50%      { transform: scale(1.012); box-shadow: 0 0 0 1px var(--session-line), 0 0 46px -4px var(--session-glow); }
+    }
+    @keyframes capsuleBreatheHeard {
+      0%, 100% { box-shadow: 0 0 0 1px var(--rule), 0 0 22px -8px var(--verdict-glow); }
+      50%      { box-shadow: 0 0 0 1px var(--verdict-dim), 0 0 40px -6px var(--verdict-glow); }
+    }
+    @keyframes blobMorph {
+      0%, 100% { border-radius: var(--r-blob); }
+      33%      { border-radius: 58% 42% 39% 61% / 41% 55% 45% 59%; }
+      66%      { border-radius: 46% 54% 63% 37% / 60% 36% 64% 40%; }
+    }
+    @keyframes sealCrack {
+      0%   { clip-path: circle(0% at 50% 50%); opacity: 0; }
+      60%  { opacity: 1; }
+      100% { clip-path: circle(75% at 50% 50%); opacity: 1; }
+    }
+    @keyframes driftGlow {
+      0%, 100% { opacity: 0.5; }
+      50%      { opacity: 1; }
+    }
+    @keyframes statusDotLive {
+      0%, 100% { box-shadow: 0 0 0 0 var(--session-glow); }
+      50%      { box-shadow: 0 0 6px 3px var(--session-glow); }
+    }
+    @keyframes vaultDustDrift {
+      from { background-position: 0 0, 0 0; }
+      to   { background-position: 240px 180px, -160px 220px; }
+    }
+
+    .orbit-ring { transform-origin: 140px 140px; animation: slowOrbit 44s linear infinite; }
+    .dossier-animate { animation: dossierReveal 220ms var(--ease) both; }
+    .manifest-animate { animation: dossierReveal 140ms var(--ease) both; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* ─── SHELL ───────────────────────────────────────────────────────────────── */
+    .archive-shell {
+      display: grid;
+      grid-template-rows: 48px auto 1fr;
+      height: 100vh;
+      max-width: 2400px;
+      margin: 0 auto;
+      border-left:  1px solid var(--rule);
+      border-right: 1px solid var(--rule);
+      overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      html, body { overflow: auto; }
+      .archive-shell { height: auto; min-height: 100vh; overflow: visible; grid-template-rows: 48px auto 1fr; }
+    }
+
+    /* ─── HEADER ──────────────────────────────────────────────────────────────── */
+    .archive-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      padding: 0 var(--s6);
+      border-bottom: 3px solid transparent;
+      border-image-slice: 3;
+      border-image-width: 0 0 3px 0;
+      border-image-repeat: repeat;
+      border-image-source: repeating-linear-gradient(90deg, var(--session) 0 6px, transparent 6px 12px);
+      background: var(--surface-low);
+      overflow: hidden;
+      min-height: 0;
+      height: 48px;
+    }
+
+    .brand-lockup { display: flex; align-items: center; gap: var(--s3); flex-shrink: 0; }
+    .temple-crest { width: 24px; height: 24px; flex-shrink: 0; }
+
+    .brand-title {
+      font-family: var(--font-sys);
+      font-size: var(--t-sm);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-1);
+    }
+
+    .brand-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--rule);
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      font-size: var(--t-xs);
+      color: var(--ink-3);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 280px;
+    }
+
+    /* A quiet instrument-plate detail — the vault's serial, ticking by the second.
+       Almost nobody notices it; that is the point. */
+    .vault-serial {
+      font-size: 8px;
+      color: var(--session);
+      opacity: 0.55;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      display: none;
+      text-shadow: 0 0 4px var(--session-glow);
+    }
+    @media (min-width: 720px) { .vault-serial { display: inline; } }
+
+    .header-actions { display: flex; align-items: center; gap: var(--s2); flex-wrap: nowrap; overflow: hidden; flex-shrink: 1; }
+
+    /* ─── WHISPER (hidden composer-quote tooltip) ────────────────────────────── */
+    .dossier-composer { position: relative; cursor: default; }
+    .vault-whisper {
+      position: absolute;
+      left: 0; top: calc(100% + 8px);
+      max-width: 360px;
+      padding: var(--s3) var(--s4);
+      background: var(--surface-raised);
+      border: 1px solid var(--resonance-dim);
+      border-radius: var(--r-sm);
+      font-family: var(--font-docket);
+      font-style: italic;
+      font-size: var(--t-sm);
+      color: var(--ink-2);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      z-index: 5;
+      animation: dossierReveal 220ms var(--ease) both;
+      pointer-events: none;
+    }
+
+    /* ─── CRT / PIXEL INSTRUMENT LAYER ─────────────────────────────────────────
+       The vault's displays are glass over a phosphor grid, not flat UI —
+       scanlines + dither grain sit over everything; chrome gets a chunky
+       pixel-stepped border instead of a smooth one. */
+    body::after {
+      content: "";
+      position: fixed; inset: 0; z-index: 999; pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg, rgba(0,0,0,0.12) 0px, rgba(0,0,0,0.12) 1px,
+        transparent 1px, transparent 3px
+      );
+      mix-blend-mode: overlay;
+      opacity: 0.35;
+    }
+    body::before {
+      content: "";
+      position: fixed; inset: 0; z-index: 998; pointer-events: none;
+      opacity: 0.05;
+      background-image:
+        radial-gradient(circle, #fff 1px, transparent 1px);
+      background-size: 3px 3px;
+    }
+
+    .pixel-frame {
+      border-image-slice: 3;
+      border-image-width: 3px;
+      border-image-repeat: stretch;
+      border-image-source: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='6'><rect width='6' height='6' fill='none'/><rect width='2' height='2' fill='%233FF0C0'/><rect x='4' width='2' height='2' fill='%233FF0C0'/><rect y='4' width='2' height='2' fill='%233FF0C0'/><rect x='4' y='4' width='2' height='2' fill='%233FF0C0'/></svg>");
+      image-rendering: pixelated;
+    }
+    .pixel-readout {
+      font-family: var(--font-pixel);
+      image-rendering: pixelated;
+    }
+    #templeCrest { image-rendering: pixelated; }
+
+    @keyframes stepPulse {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: 0.4; }
+    }
+    .status-dot.live { animation: statusDotLive 1.8s steps(6) infinite; }
+
+    /* ─── CONDUCTOR MODE (konami) ─────────────────────────────────────────────── */
+    body.conductor-mode .sleeve-pedestal { animation: blobMorph 4s var(--ease-breath) infinite, capsuleBreathe 1.1s var(--ease-breath) infinite !important; }
+    body.conductor-mode .archive-header { animation: driftGlow 2.2s ease-in-out infinite; }
+
+    /* ─── VAULT DREAMS (idle ambience) ───────────────────────────────────────── */
+    body.vault-dreaming .orbit-ring { animation-duration: 6s; }
+    body.vault-dreaming::before {
+      content: "";
+      position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      background: radial-gradient(ellipse at 50% 120%, var(--resonance-dim), transparent 60%);
+      animation: driftGlow 6s ease-in-out infinite;
+    }
+
+    /* A rare golden seal — only shown once in a great while */
+    .golden-seal-toast { border-color: var(--verdict) !important; color: var(--verdict) !important; box-shadow: 0 0 24px -4px var(--verdict-glow); }
+
+    /* ─── BUTTONS ─────────────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--s2);
+      height: 30px;
+      padding: 0 var(--s3);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: var(--surface-mid);
+      font-size: var(--t-sm);
+      font-weight: 500;
+      color: var(--ink-2);
+      white-space: nowrap;
+      transition:
+        border-color 120ms var(--ease),
+        background   120ms var(--ease),
+        color        120ms var(--ease);
+    }
+    .btn:hover { border-color: var(--session-line); color: var(--ink-1); background: var(--surface-raised); }
+    .btn:active { background: var(--surface-raised); }
+    .btn[aria-pressed="true"] { border-color: var(--session); color: var(--session); background: var(--session-dim); }
+    .btn--primary {
+      background: var(--session);
+      border-color: var(--session);
+      color: #060A12;
+      font-weight: 600;
+    }
+    .btn--primary:hover { background: #3DC0F0; border-color: #3DC0F0; color: #060A12; }
+    .btn--gold { border-color: var(--verdict); color: var(--verdict); background: var(--verdict-dim); }
+
+    /* Telemetry pill */
+    .telemetry-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s2);
+      height: 30px;
+      padding: 0 var(--s3);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: var(--surface-mid);
+      font-size: var(--t-xs);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink-3);
+      transition: border-color 120ms var(--ease), color 120ms var(--ease);
+    }
+    .telemetry-pill:hover { border-color: var(--session-line); color: var(--ink-2); }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--verdict);
+      flex-shrink: 0;
+    }
+    .status-dot.live  { background: var(--session); animation: statusDotLive 1.8s ease-in-out infinite; }
+    .status-dot.error { background: var(--alert); }
+
+    /* ─── TIMELINE STRIP ──────────────────────────────────────────────────────── */
+    /* Collapses the astrolabe into a pure instrument axis + compact section chips */
+    .timeline-strip {
+      display: grid;
+      grid-template-rows: 1fr;
+      border-bottom: 1px solid var(--rule);
+      background: var(--surface-low);
+      overflow: hidden;
+      min-height: 64px;
+    }
+
+    .timeline-inner {
+      display: flex;
+      align-items: stretch;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .timeline-axis-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 var(--s4);
+      border-right: 1px solid var(--rule);
+    }
+
+    .astrolabe-svg {
+      display: block;
+      width: 100%;
+      height: 44px;
+    }
+    .era-arc-seg { cursor: pointer; transition: opacity 140ms var(--ease); }
+    .era-arc-seg:hover { opacity: 1 !important; }
+
+    .timeline-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--s6);
+      padding: var(--s2) var(--s5);
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+    .timeline-stat {
+      text-align: left;
+    }
+    .timeline-stat-label {
+      font-size: var(--t-xs);
+      color: var(--ink-3);
+      letter-spacing: 0.03em;
+      line-height: 1.3;
+    }
+    .timeline-stat-value {
+      font-size: var(--t-sm);
+      font-weight: 600;
+      color: var(--ink-2);
+      line-height: 1.3;
+    }
+
+    /* Section chips — horizontal scroll, sits below axis in mobile, inline in desktop */
+    .section-chips-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--s2);
+      overflow-x: auto;
+      padding: var(--s2) var(--s5);
+      border-left: 1px solid var(--rule);
+      flex: 1 1 auto;
+      min-width: 0;
+      scrollbar-width: none;
+    }
+    .section-chips-wrap::-webkit-scrollbar { display: none; }
+
+    .era-chip {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 40px;
+      padding: 0 var(--s3);
+      border: 1px solid var(--rule-soft);
+      border-radius: var(--r-sm);
+      background: transparent;
+      text-align: left;
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
+    }
+    .era-chip:hover { border-color: var(--rule); background: var(--surface-mid); }
+    .era-chip[aria-pressed="true"] {
+      border-color: var(--session);
+      background: var(--session-dim);
+    }
+    .era-chip-name {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-2);
+      white-space: nowrap;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .era-chip[aria-pressed="true"] .era-chip-name { color: var(--session); }
+    .era-chip-bar {
+      height: 2px;
+      margin-top: 3px;
+      background: var(--surface-raised);
+      border-radius: 1px;
+      overflow: hidden;
+      width: 100%;
+    }
+    .era-chip-fill {
+      height: 100%;
+      background: var(--verdict);
+      border-radius: 1px;
+      transition: width 220ms var(--ease);
+    }
+    .era-chip[aria-pressed="true"] .era-chip-fill { background: var(--session); }
+
+    @media (max-width: 960px) {
+      .section-chips-wrap { max-width: 100%; border-left: none; border-top: 1px solid var(--rule); }
+      .timeline-strip { height: auto; min-height: 56px; }
+      .timeline-inner { flex-direction: column; height: auto; }
+      .timeline-axis-wrap { border-right: none; border-bottom: 1px solid var(--rule); height: 56px; }
+      .timeline-meta { padding: var(--s2) var(--s4); border-top: none; }
+    }
+
+    /* ─── MAIN STAGE ──────────────────────────────────────────────────────────── */
+    .archive-stage {
+      display: grid;
+      grid-template-columns: clamp(320px, 18vw, 420px) 1fr;
+      min-height: 0;
+      overflow: hidden;
+      height: 100%;
+    }
+    @media (max-width: 960px) {
+      .archive-stage { grid-template-columns: 1fr; overflow: visible; height: auto; }
+    }
+
+    /* ─── MANIFEST RAIL ───────────────────────────────────────────────────────── */
+    .manifest-rail {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--rule);
+      background: var(--surface-low);
+      min-height: 0;
+      max-height: 100%;
+      overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      .manifest-rail { border-right: none; border-bottom: 1px solid var(--rule); max-height: 46vh; overflow: auto; }
+    }
+
+    .manifest-controls {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s2);
+      padding: var(--s3) var(--s3);
+      border-bottom: 1px solid var(--rule);
+      background: var(--surface-low);
+      flex-shrink: 0;
+    }
+
+    .controls-row-1 { display: grid; grid-template-columns: 1fr auto auto; gap: var(--s2); min-width: 0; }
+    .controls-row-2 { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; }
+
+    .search-input {
+      height: 30px;
+      min-width: 0;
+      padding: 0 var(--s3);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: var(--ground);
+      color: var(--ink-1);
+      font-size: var(--t-sm);
+      transition: border-color 120ms var(--ease);
+    }
+    .search-input:focus { border-color: var(--session); outline: none; }
+    .search-input::placeholder { color: var(--ink-3); }
+
+    .select-input {
+      height: 30px;
+      padding: 0 var(--s3);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: var(--surface-mid);
+      color: var(--ink-2);
+      font-size: var(--t-sm);
+      appearance: none;
+      cursor: pointer;
+    }
+
+    .cue-label { font-size: var(--t-xs); color: var(--ink-3); padding: 0 var(--s1); }
+
+    .cue-pill {
+      height: 24px;
+      padding: 0 var(--s3);
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: transparent;
+      font-size: var(--t-xs);
+      font-weight: 500;
+      color: var(--ink-3);
+      transition: border-color 120ms var(--ease), color 120ms var(--ease), background 120ms var(--ease);
+    }
+    .cue-pill:hover { border-color: var(--rule); color: var(--ink-2); }
+    .cue-pill[aria-pressed="true"] {
+      border-color: var(--session-line);
+      color: var(--session);
+      background: var(--session-dim);
+    }
+
+    /* ─── MANIFEST LIST ───────────────────────────────────────────────────────── */
+    .manifest-list {
+      flex: 1;
+      overflow-y: auto;
+      /* Custom scrollbar */
+      scrollbar-width: thin;
+      scrollbar-color: var(--surface-raised) transparent;
+    }
+    .manifest-list::-webkit-scrollbar { width: 4px; }
+    .manifest-list::-webkit-scrollbar-track { background: transparent; }
+    .manifest-list::-webkit-scrollbar-thumb { background: var(--surface-raised); border-radius: 2px; }
+
+    .skeleton-row {
+      height: 50px;
+      margin: var(--s2) var(--s3);
+      border-radius: var(--r-sm);
+      background: var(--surface-mid);
+      animation: skeletonPulse 1.4s ease-in-out infinite;
+    }
+
+    .section-divider {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: var(--s2) var(--s4) var(--s2);
+      background: var(--surface-low);
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .section-divider h2 {
+      font-family: var(--font-sys);
+      font-size: var(--t-xs);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-3);
+    }
+    .section-divider span {
+      font-size: var(--t-xs);
+      color: var(--ink-3);
+    }
+
+    .work-row {
+      display: grid;
+      grid-template-columns: 32px 1fr auto;
+      align-items: center;
+      gap: var(--s3);
+      padding: var(--s3) var(--s4) var(--s3) var(--s3);
+      border-bottom: 1px solid var(--rule-soft);
+      cursor: pointer;
+      content-visibility: auto;
+      contain-intrinsic-size: 64px;
+      transition: background 140ms var(--ease), padding-left 140ms var(--ease);
+    }
+    .work-row:hover { background: var(--surface-mid); }
+    .work-row.active {
+      background: var(--session-dim);
+      border-left: 2px solid var(--session);
+      padding-left: calc(var(--s3) - 2px);
+    }
+    .work-row.dimmed { opacity: 0.5; transition: opacity 140ms var(--ease), background 140ms var(--ease); }
+    .work-row.unresolved .work-row-dur { color: var(--unresolved); font-weight: 600; }
+    .work-row:last-child { border-bottom: none; }
+
+    .detent-check-wrap {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--r-sm);
+      transition: background 100ms var(--ease);
+      flex-shrink: 0;
+    }
+    .detent-check-wrap:hover { background: var(--surface-raised); }
+
+    .detent-box {
+      width: 16px;
+      height: 16px;
+      border: 1.5px solid var(--ink-3);
+      border-radius: 2px;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      transition: all 120ms var(--ease);
+    }
+    .detent-check-wrap[aria-checked="true"] .detent-box {
+      background: var(--verdict);
+      border-color: var(--verdict);
+      color: #060A12;
+      font-weight: 700;
+    }
+
+    .work-row-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .work-row-composer {
+      font-size: var(--t-xs);
+      font-weight: 500;
+      color: var(--ink-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .work-row-title {
+      font-family: var(--font-docket);
+      font-size: 14px;
+      line-height: 1.25;
+      color: var(--ink-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .work-row.active .work-row-title { color: var(--ink-1); }
+    .work-row-dur {
+      font-size: var(--t-xs);
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    /* ─── DOSSIER STAGE ───────────────────────────────────────────────────────── */
+    /* No border on 3 sides — the manifest rail's right edge is its left boundary */
+    .dossier-stage {
+      overflow-y: auto;
+      overflow-x: hidden;
+      min-height: 0;
+      max-height: 100%;
+      scrollbar-width: thin;
+      scrollbar-color: var(--surface-raised) transparent;
+    }
+    .dossier-stage::-webkit-scrollbar { width: 4px; }
+    .dossier-stage::-webkit-scrollbar-thumb { background: var(--surface-raised); border-radius: 2px; }
+
+    @media (max-width: 960px) {
+      .dossier-stage { min-height: 60vh; overflow-y: visible; max-height: none; }
+    }
+
+    /* Hero — the active work occupies the full stage width: art, text, and a
+       quick-fact rail, so the frame never resolves into dead space on wide screens */
+    .dossier-hero {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr) minmax(200px, 260px);
+      gap: var(--s7);
+      padding: var(--s7) var(--s7) var(--s6);
+      border-bottom: 1px solid var(--rule);
+    }
+    @media (max-width: 1180px) {
+      .dossier-hero { grid-template-columns: 220px minmax(0, 1fr); }
+      .dossier-facts { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .dossier-hero { grid-template-columns: 1fr; gap: var(--s5); padding: var(--s5) var(--s5) var(--s4); }
+    }
+
+    /* Quick-fact rail — fills the gutter that used to sit empty beside the hero */
+    .dossier-facts {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--s2);
+      align-content: start;
+    }
+    .fact-cell {
+      padding: var(--s3) var(--s4);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: var(--surface-low);
+    }
+    .fact-cell-k {
+      font-size: var(--t-xs);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+      margin-bottom: var(--s1);
+    }
+    .fact-cell-v {
+      font-size: var(--t-sm);
+      font-weight: 500;
+      color: var(--ink-1);
+      line-height: 1.4;
+    }
+    .fact-cell.accent .fact-cell-v { color: var(--session); }
+
+    /* The capsule — the signature move. It breathes (unheard) or glows steady
+       warm (heard, seal already broken). border-radius itself animates, so the
+       capsule is never quite the same shape twice: a living seal, not a card. */
+    .sleeve-pedestal {
+      width: 240px;
+      height: 240px;
+      position: relative;
+      background: var(--surface-mid);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-blob);
+      overflow: hidden;
+      cursor: pointer;
+      flex-shrink: 0;
+      animation:
+        blobMorph 14s var(--ease-breath) infinite,
+        capsuleBreathe 5s var(--ease-breath) infinite;
+      transition: transform 220ms var(--ease);
+    }
+    .sleeve-pedestal.is-heard { animation: blobMorph 14s var(--ease-breath) infinite, capsuleBreatheHeard 6s var(--ease-breath) infinite; }
+    .sleeve-pedestal:hover { transform: scale(1.025) rotate(-0.6deg); }
+    .sleeve-pedestal:active { transform: scale(0.98); }
+    .sleeve-pedestal::after {
+      /* seal-crack sheen that sweeps once on open */
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,0.22) 50%, transparent 60%);
+      transform: translateX(-120%);
+      pointer-events: none;
+    }
+    .sleeve-pedestal.cracking::after { animation: sealSheen 900ms var(--ease) 1; }
+    @keyframes sealSheen { to { transform: translateX(120%); } }
+    .sleeve-svg-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .sleeve-real-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: var(--r-md);
+      opacity: 0;
+      transition: opacity 280ms var(--ease);
+    }
+    .sleeve-real-img.loaded { opacity: 1; }
+    .sleeve-tag {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--s2) var(--s3);
+      background: rgba(7, 9, 14, 0.80);
+      backdrop-filter: blur(4px);
+      font-size: var(--t-xs);
+      color: var(--ink-3);
+    }
+
+    /* Dossier text — the in-session title is the largest element on screen */
+    .dossier-info { display: flex; flex-direction: column; justify-content: flex-end; }
+
+    .dossier-kicker {
+      font-size: var(--t-xs);
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--session);
+      margin-bottom: var(--s2);
+    }
+
+    .dossier-title {
+      font-family: var(--font-docket);
+      font-size: clamp(var(--t-2xl), 3.4vw, var(--t-3xl));
+      font-weight: 700;
+      line-height: 1.0;
+      color: var(--ink-1);
+      margin-bottom: var(--s3);
+      /* Productive violation: the title is set in italic, breaking the roman-weight system */
+      font-style: italic;
+    }
+
+    .dossier-composer {
+      font-size: var(--t-md);
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-bottom: var(--s4);
+    }
+
+    .dossier-badges { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s5); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 var(--s2);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: var(--surface-mid);
+      font-size: var(--t-xs);
+      color: var(--ink-3);
+    }
+    .badge--gold { border-color: rgba(212, 148, 26, 0.35); background: var(--verdict-dim); color: var(--verdict); }
+    .badge--session { border-color: var(--session-line); background: var(--session-dim); color: var(--session); }
+
+    .dossier-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
+
+    /* ─── AUDIO PREVIEW ───────────────────────────────────────────────────────── */
+    .audio-preview-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--s3);
+      padding: var(--s3) var(--s4);
+      border: 1px solid var(--session-line);
+      border-radius: var(--r-md);
+      background: var(--surface-mid);
+      margin-top: var(--s4);
+    }
+    .audio-preview-meta { min-width: 0; flex: 1; }
+    .audio-preview-title {
+      font-size: var(--t-xs);
+      color: var(--session);
+      font-weight: 500;
+      letter-spacing: 0.03em;
+    }
+    .audio-preview-sub {
+      font-size: var(--t-sm);
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ─── RECORDINGS GRID ─────────────────────────────────────────────────────── */
+    /* Fluid across the full stage width — no artificial cap tied to the hero's columns */
+    .recordings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: var(--s3);
+      padding: 0 var(--s7) var(--s7);
+    }
+    @media (max-width: 680px) {
+      .recordings-grid { padding: 0 var(--s5) var(--s5); }
+    }
+
+    .recording-plaque {
+      padding: var(--s5) var(--s5);
+      background: var(--surface-low);
+      border-radius: var(--r-sm);
+    }
+    .recording-plaque.best {
+      border-left: 2px solid var(--verdict);
+    }
+
+    .plaque-label {
+      font-size: var(--t-xs);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-3);
+      margin-bottom: var(--s3);
+    }
+    .plaque-value {
+      font-size: var(--t-md);
+      font-weight: 500;
+      color: var(--ink-1);
+      line-height: 1.4;
+    }
+
+    .lineage-chips { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s3); }
+    .lineage-chip {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 var(--s2);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: transparent;
+      font-size: var(--t-xs);
+      color: var(--ink-3);
+      transition: border-color 100ms var(--ease), color 100ms var(--ease);
+    }
+    .lineage-chip:hover { border-color: var(--session-line); color: var(--session); }
+
+    .alt-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: var(--s3);
+      font-size: var(--t-sm);
+      color: var(--ink-2);
+    }
+
+    /* ─── CUE SCHEMATIC (listening time bar) ─────────────────────────────────── */
+    .cue-schematic {
+      grid-column: 1 / -1;
+      padding: var(--s5);
+      background: var(--surface-low);
+      border-radius: var(--r-sm);
+    }
+    .cue-bar-track {
+      height: 6px;
+      background: var(--surface-raised);
+      border-radius: 3px;
+      overflow: hidden;
+      margin: var(--s3) 0;
+    }
+    .cue-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--verdict), var(--session));
+      border-radius: 3px;
+      transition: width 300ms var(--ease);
+    }
+    .cue-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--t-xs);
+      color: var(--ink-3);
+    }
+
+    /* ─── EMPTY / LOADING STATES ──────────────────────────────────────────────── */
+    .state-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--s3);
+      padding: var(--s8) var(--s6);
+      text-align: center;
+      color: var(--ink-3);
+      font-size: var(--t-sm);
+      min-height: 160px;
+    }
+    .state-panel-icon {
+      width: 32px;
+      height: 32px;
+      opacity: 0.3;
+    }
+
+    /* Honest failure state — a real diagnostic, never invented content */
+    .sync-failure { align-items: stretch; text-align: left; }
+    .sync-failure-title {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      color: var(--alert);
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 8px var(--alert);
+    }
+    .sync-failure-body { color: var(--ink-2); font-size: var(--t-sm); line-height: 1.6; }
+    .sync-failure-detail {
+      font-family: 'Space Mono', var(--font-sys);
+      font-size: var(--t-xs);
+      color: var(--ink-3);
+      background: var(--surface-low);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      padding: var(--s3);
+      line-height: 1.8;
+    }
+    .sync-failure-actions { display: flex; gap: var(--s2); }
+
+    /* ─── TOAST ───────────────────────────────────────────────────────────────── */
+    .archive-toast {
+      position: fixed;
+      bottom: var(--s5);
+      right: var(--s5);
+      z-index: 60;
+      padding: var(--s2) var(--s4);
+      background: var(--surface-raised);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-md);
+      font-size: var(--t-sm);
+      color: var(--ink-2);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 160ms var(--ease), transform 160ms var(--ease);
+    }
+    .archive-toast.visible { opacity: 1; transform: translateY(0); }
+
+    /* ─── MODALS ──────────────────────────────────────────────────────────────── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: var(--s4);
+    }
+    .modal-backdrop.open { display: grid; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 600px;
+      background: var(--surface-mid);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-md);
+      padding: var(--s6);
+      display: grid;
+      gap: var(--s4);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--s4);
+    }
+
+    .modal-title {
+      font-family: var(--font-docket);
+      font-size: var(--t-xl);
+      font-weight: 700;
+      font-style: italic;
+    }
+
+    .modal-body-text {
+      font-size: var(--t-sm);
+      color: var(--ink-2);
+      line-height: 1.6;
+    }
+
+    .modal-card textarea {
+      width: 100%;
+      min-height: 160px;
+      padding: var(--s3);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: var(--ground);
+      color: var(--ink-1);
+      font-size: var(--t-sm);
+      resize: vertical;
+    }
+    .modal-card textarea:focus { border-color: var(--session); outline: none; }
+
+    .url-row { display: flex; gap: var(--s2); }
+    .url-row input {
+      flex: 1;
+      height: 32px;
+      padding: 0 var(--s3);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: var(--ground);
+      color: var(--ink-1);
+      font-size: var(--t-sm);
+    }
+    .url-row input:focus { border-color: var(--session); outline: none; }
+
+    .modal-actions {
+      display: flex;
+      gap: var(--s2);
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .schema-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: var(--s2);
+    }
+    .schema-cell {
+      padding: var(--s3);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: var(--surface-raised);
+    }
+    .schema-cell-k { font-size: var(--t-xs); color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.05em; }
+    .schema-cell-v { font-size: var(--t-lg); font-weight: 600; margin-top: var(--s1); color: var(--session); }
+
+    /* Queue modal items */
+    .queue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--s3);
+      padding: var(--s3);
+      border: 1px solid var(--rule);
+      border-radius: var(--r-sm);
+      background: var(--surface-raised);
+    }
+    .queue-item-meta { min-width: 0; }
+    .queue-item-composer { font-size: var(--t-xs); color: var(--ink-3); }
+    .queue-item-title { font-family: var(--font-docket); font-size: var(--t-md); font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="archive-shell">
+    <header class="archive-header">
+      <div class="brand-lockup">
+        <svg class="temple-crest" id="templeCrest" viewBox="0 0 40 40" aria-hidden="true" title="">
+          <circle cx="20" cy="20" r="17" fill="none" stroke="#3FF0C0" stroke-width="1.2"/>
+          <path d="M20 5 L22.5 17 L35 20 L22.5 23 L20 35 L17.5 23 L5 20 L17.5 17 Z" fill="#EEF1FF"/>
+        </svg>
+        <span class="brand-title">Chronometer Vault</span>
+        <span class="brand-sep" aria-hidden="true"></span>
+        <span class="brand-sub" id="sourceSubtitle">Initializing…</span>
+        <span class="vault-serial pixel-readout" id="vaultSerial" aria-hidden="true"></span>
+      </div>
+
+      <div class="header-actions">
+        <button class="telemetry-pill" id="schemaBtn" type="button" title="Schema telemetry">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting</span>
+        </button>
+        <button class="btn" id="queueModalBtn" type="button">Program (<span id="queueCount">0</span>)</button>
+        <button class="btn" id="audioToggleBtn" type="button" aria-pressed="false">Synth off</button>
+        <button class="btn" id="randomBtn" type="button">Draw unheard</button>
+        <button class="btn" id="exportBtn" type="button">Export</button>
+        <button class="btn" id="syncBtn" type="button">Sync</button>
+        <button class="btn btn--primary" id="importBtn" type="button">Import</button>
+      </div>
+    </header>
+
+    <section class="timeline-strip" aria-label="Era timeline">
+      <div class="timeline-inner">
+        <div class="timeline-axis-wrap">
+          <svg class="astrolabe-svg" id="astrolabeSvg" viewBox="0 0 1200 44" preserveAspectRatio="none" role="img" aria-label="Chronological era timeline 1600 to 2025"></svg>
+        </div>
+        <div class="timeline-meta">
+          <div class="timeline-stat">
+            <div class="timeline-stat-label">Heard</div>
+            <div class="timeline-stat-value" id="heardCount">—</div>
+          </div>
+          <div class="timeline-stat">
+            <div class="timeline-stat-label">Remaining</div>
+            <div class="timeline-stat-value" id="remainCount">—</div>
+          </div>
+          <div class="timeline-stat">
+            <div class="timeline-stat-label">Hours</div>
+            <div class="timeline-stat-value" id="hoursCount">—</div>
+          </div>
+        </div>
+        <div class="section-chips-wrap" id="astrolabeTrack" role="group" aria-label="Filter by era"></div>
+      </div>
+    </section>
+
+    <main class="archive-stage">
+      <section class="manifest-rail" aria-label="Canon manifest">
+        <div class="manifest-controls">
+          <div class="controls-row-1">
+            <input class="search-input" id="searchInput" type="search" maxlength="200" placeholder="Composer, work, conductor… (/)" aria-label="Search works" />
+            <select class="select-input" id="statusFilter" aria-label="Filter by status">
+              <option value="all">All</option>
+              <option value="pending">Unheard</option>
+              <option value="done">Heard</option>
+            </select>
+            <select class="select-input" id="sortSelect" aria-label="Sort works">
+              <option value="canon">Canon</option>
+              <option value="duration-asc">Shortest</option>
+              <option value="duration-desc">Longest</option>
+              <option value="composer">Composer A–Z</option>
+            </select>
+          </div>
+          <div class="controls-row-2" role="group" aria-label="Duration filter">
+            <span class="cue-label">Duration:</span>
+            <button class="cue-pill" type="button" data-dur="all" aria-pressed="true">Any</button>
+            <button class="cue-pill" type="button" data-dur="short" aria-pressed="false">≤ 30m</button>
+            <button class="cue-pill" type="button" data-dur="mid" aria-pressed="false">31–60m</button>
+            <button class="cue-pill" type="button" data-dur="epic" aria-pressed="false">60m+</button>
+          </div>
+        </div>
+        <div class="manifest-list" id="manifestList">
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+        </div>
+      </section>
+
+      <section class="dossier-stage" id="dossierStage" aria-label="Work dossier">
+        <div class="state-panel">
+          <svg class="state-panel-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M16 9v7l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Synchronizing with archive…
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="archive-toast" id="archiveToast" role="status" aria-live="polite"></div>
+
+  <!-- Import Modal -->
+  <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="importModalTitle">Import canon</h2>
+        <button class="btn" id="closeImportBtn" type="button">Close</button>
+      </div>
+      <p class="modal-body-text">Fetch a raw HTTPS markdown URL, upload a local .md file, or paste raw text. The parser adapts to missing fields, reordered sections, and alternate bullet styles.</p>
+      <div class="url-row">
+        <input type="url" id="customUrlInput" placeholder="https://raw.githubusercontent.com/…/file.md" aria-label="Custom markdown URL" />
+        <button class="btn" id="fetchCustomUrlBtn" type="button">Fetch</button>
+      </div>
+      <div style="display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center;justify-content:space-between;">
+        <input type="file" id="fileInput" accept=".md,.txt,.markdown" />
+        <button class="btn" id="driftSampleBtn" type="button">Load sample</button>
+      </div>
+      <textarea id="pasteInput" placeholder="Paste markdown here…"></textarea>
+      <div class="modal-actions">
+        <button class="btn" id="resetDefaultBtn" type="button">Restore source</button>
+        <button class="btn btn--primary" id="applyImportBtn" type="button">Parse and mount</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schema Telemetry Modal -->
+  <div class="modal-backdrop" id="schemaModal" role="dialog" aria-modal="true" aria-labelledby="schemaModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="schemaModalTitle">Schema telemetry</h2>
+        <button class="btn" id="closeSchemaBtn" type="button">Close</button>
+      </div>
+      <div id="schemaBody"></div>
+    </div>
+  </div>
+
+  <!-- Listening Queue Modal -->
+  <div class="modal-backdrop" id="queueModal" role="dialog" aria-modal="true" aria-labelledby="queueModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="queueModalTitle">Tonight's program</h2>
+        <button class="btn" id="closeQueueBtn" type="button">Close</button>
+      </div>
+      <div id="queueBody"></div>
+    </div>
+  </div>
+
+  <script>
+    const RAW_CANDIDATES = [
+      'https://raw.githubusercontent.com/curtainbulb/classic/main/classical.md',
+      'https://raw.githubusercontent.com/curtainbulb/classic/master/classical.md'
+    ];
+    const STORAGE_KEY = 'holocron_canon_progress_v3';
+    const QUEUE_KEY = 'holocron_canon_queue_v3';
+
+    const state = {
+      sections: [],
+      works: [],
+      filtered: [],
+      activeSectionId: 'all',
+      activeWorkId: null,
+      search: '',
+      statusFilter: 'all',
+      durationFilter: 'all',
+      sortBy: 'canon',
+      sourceLabel: '',
+      audioEnabled: false,
+      completedMap: loadJson(STORAGE_KEY, {}),
+      queueKeys: loadJson(QUEUE_KEY, []),
+      schemaReport: null
+    };
+
+    const coverArtCache = new Map();
+    let activeCoverController = null;
+    let activePreviewAudio = null;
+    let searchDebounceTimer = null;
+    let toastTimer = null;
+
+    function loadJson(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch { return fallback; }
+    }
+    function saveJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('archiveToast');
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), 2400);
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      }
+      return fallbackCopy(text);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+    }
+
+    let audioCtx = null;
+    function playKyberChord(work) {
+      if (!state.audioEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const t = (work?.title || '').toLowerCase();
+        const isMinor = t.includes('minor') || t.includes('requiem') || t.includes('death') || t.includes('sorrowful');
+        const baseFreqs = { c: 261.63, d: 293.66, e: 329.63, f: 349.23, g: 392.00, a: 440.00, b: 493.88 };
+        let root = 261.63;
+        const keyMatch = t.match(/\bin\s+([a-g])(?:-flat|-sharp)?\s+(major|minor)/i);
+        if (keyMatch) root = baseFreqs[keyMatch[1].toLowerCase()] || 261.63;
+        const intervals = isMinor ? [1, 1.189, 1.498] : [1, 1.26, 1.498];
+
+        intervals.forEach((ratio, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(root * ratio, now + idx * 0.04);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.04, now + idx * 0.04 + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.04 + 0.8);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.04);
+          osc.stop(now + idx * 0.04 + 0.85);
+        });
+      } catch {}
+    }
+
+    function hashString(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    function parseDurationMinutes(raw) {
+      if (!raw) return null;
+      const s = raw.toLowerCase();
+      const rangeMatch = s.match(/(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*(hr|hrs|hour|hours|min|mins|m\b)/);
+      if (rangeMatch) {
+        const avg = (parseFloat(rangeMatch[1]) + parseFloat(rangeMatch[2])) / 2;
+        return rangeMatch[3].startsWith('h') ? Math.round(avg * 60) : Math.round(avg);
+      }
+      const hrMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:hr|hrs|hour|hours)\b/);
+      if (hrMatch) return Math.round(parseFloat(hrMatch[1]) * 60);
+      const minMatch = s.match(/(\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes)\b/);
+      if (minMatch) return Math.round(parseFloat(minMatch[1]));
+      return null;
+    }
+
+    function inferDateSpan(header) {
+      const m = header.match(/\((\d{4})\s*[–-]\s*(\d{4})\)/);
+      if (m) return { start: parseInt(m[1], 10), end: parseInt(m[2], 10) };
+      const u = header.toUpperCase();
+      if (u.includes('BAROQUE')) return { start: 1600, end: 1750 };
+      if (u.includes('CLASSICAL')) return { start: 1750, end: 1820 };
+      if (u.includes('BEETHOVEN')) return { start: 1770, end: 1827 };
+      if (u.includes('SCHUBERT')) return { start: 1797, end: 1828 };
+      if (u.includes('MENDELSSOHN') || u.includes('BERLIOZ')) return { start: 1803, end: 1869 };
+      if (u.includes('LATE ROMANTIC')) return { start: 1860, end: 1949 };
+      if (u.includes('ROMANTIC')) return { start: 1820, end: 1900 };
+      if (u.includes('IMPRESSIONIST')) return { start: 1880, end: 1920 };
+      if (u.includes('20TH') || u.includes('MODERN')) return { start: 1900, end: 1995 };
+      if (u.includes('MINIMALISM') || u.includes('CONTEMPORARY')) return { start: 1960, end: 2025 };
+      if (u.includes('OPERA')) return { start: 1607, end: 1954 };
+      return { start: 1700, end: 2000 };
+    }
+
+    function inferEraGrammar(sectionTitle) {
+      const u = sectionTitle.toUpperCase();
+      if (u.includes('OPERA')) return 'opera';
+      if (u.includes('BAROQUE') || u.includes('CLASSICAL') || u.includes('BEETHOVEN')) return 'contrapuntal';
+      if (u.includes('IMPRESSIONIST')) return 'impressionist';
+      if (u.includes('MINIMALISM') || u.includes('20TH') || u.includes('CONTEMPORARY')) return 'minimalist';
+      return 'romantic';
+    }
+
+    function parseCanonMarkdown(text) {
+      const lines = text.replace(/\r\n/g, '\n').split('\n');
+      const sections = [];
+      const works = [];
+      let currentSection = null;
+      let currentWork = null;
+      let driftWarnings = 0;
+      const dialects = new Set();
+      const extraKeys = new Set();
+
+      const ensureSection = (title, subtitle = '') => {
+        const clean = title.replace(/^#+\s*/, '').replace(/\*\*/g, '').trim();
+        const existing = sections.find(s => s.title.toLowerCase() === clean.toLowerCase());
+        if (existing) return existing;
+        const span = inferDateSpan(clean);
+        const sec = {
+          id: 'sec_' + sections.length + '_' + hashString(clean).toString(36),
+          title: clean,
+          subtitle,
+          startYear: span.start,
+          endYear: span.end
+        };
+        sections.push(sec);
+        return sec;
+      };
+
+      const itemBulletRe = /^(?:[-*•]\s*\[([ xX])\]\s*|([\uE000\uE001])\s*|[-*•]\s+|\d+\.\s+)(.+)$/;
+      const keyValRe = /^\s*([A-Za-z][A-Za-z0-9 _-]{1,20}):\s*(.+)$/;
+
+      for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i];
+        const trimmed = raw.trim();
+        if (!trimmed) continue;
+
+        const kv = raw.match(keyValRe);
+        if (kv && currentWork && !trimmed.startsWith('#')) {
+          const key = kv[1].trim().toLowerCase();
+          const val = kv[2].trim();
+          if (key === 'best' || key === 'primary' || key === 'recommended') currentWork.best = val;
+          else if (key === 'alt' || key === 'alternative' || key === 'alts') currentWork.alts = val.split(';').map(s => s.trim()).filter(Boolean);
+          else {
+            extraKeys.add(kv[1].trim());
+            currentWork.extraFields[kv[1].trim()] = val;
+          }
+          continue;
+        }
+
+        const itemMatch = trimmed.match(itemBulletRe);
+        const looksLikeWorkLine = itemMatch || (/^[^#].+\s[–—-]\s.+/.test(trimmed) && !/^[A-Z0-9\s,&/()-]+$/.test(trimmed));
+        if (looksLikeWorkLine) {
+          if (!currentSection) currentSection = ensureSection('UNCATALOGUED ARCHIVE');
+          let checked = false;
+          let body = trimmed;
+          if (itemMatch) {
+            if (itemMatch[1]) { checked = itemMatch[1].toLowerCase() === 'x'; dialects.add('GFM Checkbox'); }
+            else if (itemMatch[2]) { checked = itemMatch[2] === '\uE001'; dialects.add('Unicode Glyph'); }
+            else { dialects.add('Plain Bullet'); }
+            body = itemMatch[3].trim();
+          } else {
+            dialects.add('Unbulleted');
+            driftWarnings++;
+          }
+
+          let metaParen = '';
+          const parenMatch = body.match(/\(([^()]*)\)\s*$/);
+          if (parenMatch) {
+            metaParen = parenMatch[1].trim();
+            body = body.slice(0, parenMatch.index).trim();
+          }
+
+          let composer = 'Various / Unattributed';
+          let title = body;
+          const dashSplit = body.split(/\s+[–—-]\s+/);
+          if (dashSplit.length >= 2) {
+            composer = dashSplit[0].trim();
+            title = dashSplit.slice(1).join(' – ').trim();
+          } else {
+            driftWarnings++;
+          }
+
+          const catMatch = title.match(/\b((?:Op\.|BWV|K\.|D\.|M\.|L\.|WAB|HWV|RV|Hob\.|S\.|Sz\.|Z\.|LWV|Wq\.|SWV|ZWV)\s*[A-Za-z0-9:.\-–]+(?:\s+No\.\s*\d+)?)/i);
+          const catalogue = catMatch ? catMatch[1].trim() : '';
+          const canonKey = 'ck_' + hashString(composer.toLowerCase() + '|' + title.toLowerCase()).toString(36);
+          const id = 'w_' + works.length + '_' + canonKey;
+          const durationMin = parseDurationMinutes(metaParen);
+          const persisted = state.completedMap[canonKey];
+
+          currentWork = {
+            id,
+            canonKey,
+            index: works.length,
+            sectionId: currentSection.id,
+            sectionTitle: currentSection.title,
+            grammar: inferEraGrammar(currentSection.title),
+            composer,
+            title,
+            catalogue,
+            metaParen,
+            durationMin,
+            best: '',
+            alts: [],
+            extraFields: {},
+            sourceChecked: checked,
+            completed: typeof persisted === 'boolean' ? persisted : checked
+          };
+          works.push(currentWork);
+          continue;
+        }
+
+        if (currentSection && !currentWork && /^\([^)]+\)$/.test(trimmed)) {
+          currentSection.subtitle = trimmed.slice(1, -1).trim();
+          continue;
+        }
+
+        if (trimmed.startsWith('#') || /^[A-Z0-9\s,&/–()-]{4,}$/.test(trimmed)) {
+          currentWork = null;
+          currentSection = ensureSection(trimmed);
+        } else if (!currentWork) {
+          currentSection = ensureSection(trimmed);
+        }
+      }
+
+      return {
+        sections,
+        works,
+        schemaReport: {
+          sectionCount: sections.length,
+          workCount: works.length,
+          withBest: works.filter(w => w.best).length,
+          withAlt: works.filter(w => w.alts.length > 0).length,
+          withDuration: works.filter(w => w.durationMin !== null).length,
+          dialects: Array.from(dialects),
+          extraKeys: Array.from(extraKeys),
+          driftWarnings
+        }
+      };
+    }
+
+    function generateCoverArtSVG(work) {
+      const seed = hashString(work.composer + work.title);
+      const rot = seed % 360;
+      const palette = ['#3FA8C9', '#C98A3A', '#ECEFF4', '#5B6677'];
+      const accent = palette[seed % palette.length];
+      const secondary = palette[(seed + 1) % palette.length];
+      let inner = '';
+
+      if (work.grammar === 'contrapuntal') {
+        const spokes = 6 + (seed % 6) * 2;
+        for (let r = 1; r <= 4; r++) {
+          const rad = 22 + r * 20;
+          inner += `<circle cx="0" cy="0" r="${rad}" fill="none" stroke="${r === 4 ? accent : 'rgba(47,170,220,0.22)'}" stroke-width="${r === 2 ? 1.5 : 1}"/>`;
+        }
+        for (let s = 0; s < spokes; s++) {
+          const a = (s * Math.PI * 2) / spokes;
+          inner += `<line x1="0" y1="0" x2="${(Math.cos(a) * 102).toFixed(1)}" y2="${(Math.sin(a) * 102).toFixed(1)}" stroke="rgba(232,237,245,0.12)" stroke-width="1"/>`;
+          inner += `<circle cx="${(Math.cos(a) * 64).toFixed(1)}" cy="${(Math.sin(a) * 64).toFixed(1)}" r="2" fill="${accent}"/>`;
+        }
+        inner += `<polygon points="0,-44 44,0 0,44 -44,0" fill="none" stroke="${secondary}" stroke-width="1.2"/>`;
+      } else if (work.grammar === 'impressionist') {
+        for (let i = 0; i < 6; i++) {
+          const cx = ((seed >> (i * 2)) % 40) - 20;
+          const cy = ((seed >> (i * 3)) % 40) - 20;
+          inner += `<circle cx="${cx}" cy="${cy}" r="${26 + i * 12}" fill="none" stroke="${i % 2 === 0 ? accent : secondary}" stroke-opacity="0.45" stroke-width="1.2"/>`;
+        }
+      } else if (work.grammar === 'minimalist') {
+        for (let r = -2; r <= 2; r++) {
+          for (let c = -2; c <= 2; c++) {
+            const on = ((seed >> (Math.abs(r * 5 + c) % 16)) & 1) === 1;
+            inner += `<rect x="${c * 26 - 9}" y="${r * 26 - 9}" width="18" height="18" fill="${on ? accent : 'none'}" fill-opacity="${on ? 0.65 : 0}" stroke="rgba(47,170,220,0.22)" stroke-width="1"/>`;
+          }
+        }
+      } else if (work.grammar === 'opera') {
+        for (let a = 1; a <= 4; a++) {
+          const r = 26 + a * 18;
+          inner += `<path d="M -${r} ${r * 0.4} A ${r} ${r} 0 1 1 ${r} ${r * 0.4}" fill="none" stroke="${a === 4 ? accent : secondary}" stroke-width="${a === 4 ? 2 : 1.1}" stroke-opacity="0.75"/>`;
+        }
+        inner += `<line x1="-94" y1="42" x2="94" y2="42" stroke="${accent}" stroke-width="1.4"/>`;
+      } else {
+        for (let w = 0; w < 5; w++) {
+          const yOff = -48 + w * 24;
+          const amp = 26 + ((seed >> w) & 3) * 12;
+          inner += `<path d="M -104 ${yOff} Q 0 ${yOff - amp} 104 ${yOff}" fill="none" stroke="${w === 2 ? accent : 'rgba(232,237,245,0.22)'}" stroke-width="${w === 2 ? 2 : 1}"/>`;
+        }
+        inner += `<circle cx="0" cy="0" r="74" fill="none" stroke="${secondary}" stroke-width="1" stroke-dasharray="5 4"/>`;
+      }
+
+      return `
+        <svg viewBox="0 0 220 220" width="220" height="220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Cover art for ${escapeHtml(work.title)}">
+          <rect width="220" height="220" fill="#1A2029"/>
+          <path d="M 10 24 L 10 10 L 24 10 M 196 10 L 210 10 L 210 24 M 10 196 L 10 210 L 24 210 M 196 210 L 210 210 L 210 196" fill="none" stroke="rgba(47,170,220,0.4)" stroke-width="1.2"/>
+          <g class="orbit-ring">
+            <circle cx="110" cy="110" r="94" fill="none" stroke="rgba(47,170,220,0.18)" stroke-width="1" stroke-dasharray="3 5"/>
+            <circle cx="110" cy="16" r="2.5" fill="${accent}"/>
+          </g>
+          <g transform="translate(110,110) rotate(${work.grammar === 'opera' ? 0 : rot})">${inner}<circle cx="0" cy="0" r="4" fill="${accent}"/></g>
+        </svg>`;
+    }
+
+    async function resolveRealCoverArt(work) {
+      if (coverArtCache.has(work.canonKey)) return coverArtCache.get(work.canonKey);
+
+      if (activeCoverController) activeCoverController.abort();
+      activeCoverController = new AbortController();
+      const { signal } = activeCoverController;
+
+      const cleanTitle = work.title.replace(/"[^"]*"/g, '').replace(/\b(?:Complete|Selected|Op\.|BWV|K\.|D\.|M\.|L\.|WAB|HWV|RV|Hob\.|S\.|Sz\.)\b[^,]*/gi, '').trim();
+      const bestArtist = (work.best || '').split('/')[0].replace(/\([^)]*\)/g, '').trim();
+      const query = `${work.composer.split(' ').slice(-1)[0]} ${cleanTitle} ${bestArtist}`.trim();
+
+      try {
+        const itunesUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=album&limit=3`;
+        const res = await fetch(itunesUrl, { signal });
+        if (res.ok) {
+          const json = await res.json();
+          const hit = json.results?.find(r => r.artworkUrl100);
+          if (hit) {
+            const payload = {
+              artworkUrl: hit.artworkUrl100.replace('100x100bb', '600x600bb'),
+              albumName: hit.collectionName || '',
+              artistName: hit.artistName || '',
+              source: 'iTunes Archive'
+            };
+            const trackRes = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`, { signal });
+            if (trackRes.ok) {
+              const tJson = await trackRes.ok && await trackRes.json();
+              if (tJson?.results?.[0]?.previewUrl) {
+                payload.previewUrl = tJson.results[0].previewUrl;
+                payload.trackName = tJson.results[0].trackName;
+              }
+            }
+            if (coverArtCache.size >= 200) coverArtCache.delete(coverArtCache.keys().next().value);
+            coverArtCache.set(work.canonKey, payload);
+            return payload;
+          }
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') return null;
+      }
+
+      try {
+        const mbUrl = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(work.composer + ' ' + cleanTitle)}&fmt=json&limit=1`;
+        const mbRes = await fetch(mbUrl, { signal });
+        if (mbRes.ok) {
+          const mbJson = await mbRes.json();
+          const mbid = mbJson.releases?.[0]?.id;
+          if (mbid) {
+            const payload = {
+              artworkUrl: `https://coverartarchive.org/release/${mbid}/front-500`,
+              albumName: mbJson.releases[0].title || '',
+              artistName: work.composer,
+              source: 'MusicBrainz CAA'
+            };
+            if (coverArtCache.size >= 200) coverArtCache.delete(coverArtCache.keys().next().value);
+            coverArtCache.set(work.canonKey, payload);
+            return payload;
+          }
+        }
+      } catch (err) {
+        if (err.name === 'AbortError') return null;
+      }
+
+      return null;
+    }
+
+    function applyFilterAndSort() {
+      const q = state.search.trim().toLowerCase();
+      let list = state.works.filter(w => {
+        if (state.activeSectionId !== 'all' && w.sectionId !== state.activeSectionId) return false;
+        if (state.statusFilter === 'done' && !w.completed) return false;
+        if (state.statusFilter === 'pending' && w.completed) return false;
+        if (state.durationFilter === 'short' && (w.durationMin === null || w.durationMin > 30)) return false;
+        if (state.durationFilter === 'mid' && (w.durationMin === null || w.durationMin <= 30 || w.durationMin > 60)) return false;
+        if (state.durationFilter === 'epic' && (w.durationMin === null || w.durationMin <= 60)) return false;
+        if (q) {
+          const hay = `${w.composer} ${w.title} ${w.catalogue} ${w.best} ${w.alts.join(' ')} ${w.sectionTitle}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (state.sortBy === 'duration-asc') list = [...list].sort((a, b) => (a.durationMin ?? 9999) - (b.durationMin ?? 9999));
+      else if (state.sortBy === 'duration-desc') list = [...list].sort((a, b) => (b.durationMin ?? -1) - (a.durationMin ?? -1));
+      else if (state.sortBy === 'composer') list = [...list].sort((a, b) => a.composer.localeCompare(b.composer));
+
+      state.filtered = list;
+      if (!state.filtered.some(w => w.id === state.activeWorkId)) {
+        state.activeWorkId = state.filtered[0]?.id || null;
+      }
+    }
+
+    function renderAstrolabeAxisOnly() {
+      const svg = document.getElementById('astrolabeSvg');
+      const minY = 1600, maxY = 2026;
+      const toX = y => 20 + ((Math.max(minY, Math.min(maxY, y)) - minY) / (maxY - minY)) * 1160;
+      let svgHtml = `<line x1="20" y1="28" x2="1180" y2="28" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>`;
+      for (let yr = 1600; yr <= 2000; yr += 50) {
+        const x = toX(yr);
+        svgHtml += `<line x1="${x}" y1="22" x2="${x}" y2="32" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>`;
+        svgHtml += `<text x="${x}" y="42" text-anchor="middle" fill="#5B6677" font-family="monospace" font-size="9">${yr}</text>`;
+      }
+      svg.innerHTML = svgHtml;
+    }
+
+    function renderAstrolabe() {
+      const track = document.getElementById('astrolabeTrack');
+      const svg = document.getElementById('astrolabeSvg');
+      const totalDone = state.works.filter(w => w.completed).length;
+      const totalHours = Math.round(state.works.reduce((acc, w) => acc + (w.durationMin || 0), 0) / 60);
+      const remaining = state.works.length - totalDone;
+
+      document.getElementById('heardCount').textContent = totalDone;
+      document.getElementById('remainCount').textContent = remaining;
+      document.getElementById('hoursCount').textContent = `~${totalHours}`;
+
+      const minY = 1600, maxY = 2026;
+      const toX = y => 20 + ((Math.max(minY, Math.min(maxY, y)) - minY) / (maxY - minY)) * 1160;
+      let svgHtml = `<line x1="20" y1="28" x2="1180" y2="28" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>`;
+
+      for (let yr = 1600; yr <= 2000; yr += 50) {
+        const x = toX(yr);
+        svgHtml += `<line x1="${x}" y1="22" x2="${x}" y2="32" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>`;
+        svgHtml += `<text x="${x}" y="42" text-anchor="middle" fill="#5B6677" font-family="monospace" font-size="9">${yr}</text>`;
+      }
+
+      state.sections.forEach((sec, idx) => {
+        const x1 = toX(sec.startYear);
+        const x2 = Math.max(x1 + 12, toX(sec.endYear));
+        const laneY = 8 + (idx % 3) * 7;
+        const isSelected = state.activeSectionId === sec.id || state.activeSectionId === 'all';
+        const isExact = state.activeSectionId === sec.id;
+        const color = isExact ? '#3FA8C9' : '#C98A3A';
+        svgHtml += `
+          <g class="era-arc-seg" data-sec="${sec.id}" opacity="${isSelected ? 1 : 0.2}">
+            <line x1="${x1}" y1="${laneY}" x2="${x2}" y2="${laneY}" stroke="${color}" stroke-width="${isExact ? 4 : 2.5}"/>
+            <circle cx="${x1}" cy="${laneY}" r="2" fill="${color}"/>
+            <circle cx="${x2}" cy="${laneY}" r="2" fill="${color}"/>
+            <title>${escapeHtml(sec.title)} (${sec.startYear}–${sec.endYear})</title>
+          </g>`;
+      });
+      svg.innerHTML = svgHtml;
+
+      const allChip = `
+        <button class="era-chip" type="button" data-sec="all" aria-pressed="${state.activeSectionId === 'all'}">
+          <span class="era-chip-name">All eras</span>
+          <span class="era-chip-bar"><span class="era-chip-fill" style="width:${state.works.length ? (totalDone / state.works.length) * 100 : 0}%"></span></span>
+        </button>`;
+
+      const secChips = state.sections.map(sec => {
+        const secWorks = state.works.filter(w => w.sectionId === sec.id);
+        const secDone = secWorks.filter(w => w.completed).length;
+        const pct = secWorks.length ? (secDone / secWorks.length) * 100 : 0;
+        return `
+          <button class="era-chip" type="button" data-sec="${sec.id}" aria-pressed="${state.activeSectionId === sec.id}">
+            <span class="era-chip-name">${escapeHtml(sec.title)}</span>
+            <span class="era-chip-bar"><span class="era-chip-fill" style="width:${pct}%"></span></span>
+          </button>`;
+      }).join('');
+
+      track.innerHTML = allChip + secChips;
+    }
+
+    function renderManifest() {
+      const container = document.getElementById('manifestList');
+      if (!state.filtered.length) {
+        container.innerHTML = `<div class="state-panel">No works match this filter.</div>`;
+        return;
+      }
+
+      const secCounts = new Map();
+      for (const w of state.filtered) secCounts.set(w.sectionId, (secCounts.get(w.sectionId) || 0) + 1);
+
+      let html = '';
+      let lastSec = '';
+      for (const w of state.filtered) {
+        if (state.sortBy === 'canon' && w.sectionId !== lastSec) {
+          lastSec = w.sectionId;
+          html += `<div class="section-divider"><h2>${escapeHtml(w.sectionTitle)}</h2><span>${secCounts.get(w.sectionId)}</span></div>`;
+        }
+        const isActive = w.id === state.activeWorkId;
+        const hasActive = Boolean(state.activeWorkId);
+        const isUnresolved = !w.completed && w.durationMin !== null && w.durationMin >= 60;
+        html += `
+          <div class="work-row ${isActive ? 'active' : ''} ${hasActive && !isActive ? 'dimmed' : ''} ${isUnresolved ? 'unresolved' : ''}" data-work-id="${w.id}" tabindex="0">
+            <button class="detent-check-wrap" type="button" role="checkbox" aria-checked="${w.completed}" aria-label="Mark ${escapeHtml(w.title)} as ${w.completed ? 'unheard' : 'heard'}" data-toggle-id="${w.id}">
+              <span class="detent-box">${w.completed ? '✓' : ''}</span>
+            </button>
+            <div class="work-row-main">
+              <div class="work-row-composer">${escapeHtml(w.composer)}</div>
+              <div class="work-row-title">${escapeHtml(w.title)}</div>
+            </div>
+            <div class="work-row-dur">${w.durationMin ? '~' + w.durationMin + 'm' : '—'}</div>
+          </div>`;
+      }
+      container.innerHTML = html;
+      container.classList.remove('manifest-animate');
+      void container.offsetWidth;
+      container.classList.add('manifest-animate');
+    }
+
+    function entityChips(str) {
+      return str.split('/').map(s => s.trim()).filter(Boolean).map(ent =>
+        `<button class="lineage-chip" type="button" data-filter-term="${escapeHtml(ent.replace(/\s*\([^)]*\)/g, ''))}" title="Filter by ${escapeHtml(ent)}">${escapeHtml(ent)}</button>`
+      ).join('');
+    }
+
+    function renderDossier() {
+      if (activePreviewAudio) {
+        activePreviewAudio.pause();
+        activePreviewAudio = null;
+      }
+
+      const stage = document.getElementById('dossierStage');
+      const w = state.works.find(x => x.id === state.activeWorkId);
+      if (!w) {
+        stage.innerHTML = `<div class="state-panel">
+          <svg class="state-panel-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="6" y="4" width="20" height="24" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="10" y1="10" x2="22" y2="10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="10" y1="14" x2="22" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="10" y1="18" x2="16" y2="18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          No capsule is open. Choose one from the docket to break its seal.
+        </div>`;
+        return;
+      }
+
+      const inQueue = state.queueKeys.includes(w.canonKey);
+      const bestChips = w.best ? entityChips(w.best) : '';
+      const altsHtml = w.alts.length
+        ? `<ul class="alt-list">${w.alts.map(a => `<li><div>${escapeHtml(a)}</div><div class="lineage-chips">${entityChips(a)}</div></li>`).join('')}</ul>`
+        : `<span style="color:var(--ink-3);font-size:var(--t-sm);">No alternate recordings in source.</span>`;
+
+      const cuePct = w.durationMin ? Math.min(100, Math.round((w.durationMin / 180) * 100)) : 0;
+      const svgMarkup = generateCoverArtSVG(w);
+
+      const extraFieldsHtml = Object.entries(w.extraFields).length
+        ? Object.entries(w.extraFields).map(([k, v]) => `
+            <div class="recording-plaque">
+              <div class="plaque-label">${escapeHtml(k)}</div>
+              <div class="plaque-value">${escapeHtml(v)}</div>
+            </div>`).join('')
+        : '';
+
+      stage.innerHTML = `
+        <div class="dossier-animate">
+          <div class="dossier-hero">
+            <div class="sleeve-pedestal${w.completed ? ' is-heard' : ''}" id="sleevePedestal" title="Click to sound its chord">
+              <div class="sleeve-svg-layer">${svgMarkup}</div>
+              <img class="sleeve-real-img" id="realCoverImg" alt="Album cover for ${escapeHtml(w.title)}" />
+              <div class="sleeve-tag">
+                <span id="coverSourceTag">${escapeHtml(w.grammar)}</span>
+                <span>${escapeHtml((w.catalogue || '').slice(0, 14))}</span>
+              </div>
+            </div>
+            <div class="dossier-info">
+              <div class="dossier-kicker">${escapeHtml(w.sectionTitle)}</div>
+              <h2 class="dossier-title">${escapeHtml(w.title)}</h2>
+              <div class="dossier-composer" id="dossierComposerName" title="">${escapeHtml(w.composer)}</div>
+              <div class="dossier-badges">
+                ${w.catalogue ? `<span class="badge badge--gold">${escapeHtml(w.catalogue)}</span>` : ''}
+                ${w.metaParen ? `<span class="badge">${escapeHtml(w.metaParen)}</span>` : ''}
+                <span class="badge badge--session">${w.completed ? 'Heard' : 'Unheard'}</span>
+              </div>
+              <div class="dossier-actions">
+                <button class="btn btn--primary" type="button" data-toggle-id="${w.id}">
+                  ${w.completed ? 'Mark unheard' : 'Mark heard'}
+                </button>
+                <button class="btn ${inQueue ? 'btn--gold' : ''}" type="button" id="queueToggleBtn">
+                  ${inQueue ? 'In program ✓' : 'Add to program'}
+                </button>
+                <button class="btn" type="button" data-filter-term="${escapeHtml(w.composer)}">
+                  All ${escapeHtml(w.composer.split(' ').slice(-1)[0])}
+                </button>
+                <button class="btn" type="button" id="copyCitationBtn">Copy citation</button>
+                <button class="btn" type="button" id="downloadSvgBtn">Save cover</button>
+              </div>
+              <div id="previewMount"></div>
+            </div>
+            <div class="dossier-facts">
+              <div class="fact-cell accent">
+                <div class="fact-cell-k">Status</div>
+                <div class="fact-cell-v">${w.completed ? 'Heard' : 'Unheard'}</div>
+              </div>
+              <div class="fact-cell">
+                <div class="fact-cell-k">Era</div>
+                <div class="fact-cell-v">${escapeHtml(w.sectionTitle || '—')}</div>
+              </div>
+              <div class="fact-cell">
+                <div class="fact-cell-k">Catalogue</div>
+                <div class="fact-cell-v">${w.catalogue ? escapeHtml(w.catalogue) : '—'}</div>
+              </div>
+              <div class="fact-cell">
+                <div class="fact-cell-k">Form</div>
+                <div class="fact-cell-v">${escapeHtml(w.grammar || '—')}</div>
+              </div>
+              <div class="fact-cell">
+                <div class="fact-cell-k">Length</div>
+                <div class="fact-cell-v">${w.durationMin ? (w.durationMin <= 30 ? 'Short (≤30m)' : w.durationMin <= 60 ? 'Mid (31–60m)' : 'Epic (60m+)') : 'Unspecified'}</div>
+              </div>
+              <button class="btn" type="button" id="randomFromHeroBtn" style="justify-content:flex-start;">Draw another unheard →</button>
+            </div>
+          </div>
+          <div class="recordings-grid">
+            <div class="recording-plaque best">
+              <div class="plaque-label">Recommended recording</div>
+              <div class="plaque-value">${w.best ? escapeHtml(w.best) : '<span style="color:var(--ink-3)">Not specified in source</span>'}</div>
+              ${bestChips ? `<div class="lineage-chips">${bestChips}</div>` : ''}
+            </div>
+            <div class="recording-plaque">
+              <div class="plaque-label">Alternates (${w.alts.length})</div>
+              <div>${altsHtml}</div>
+            </div>
+            <div class="cue-schematic">
+              <div class="plaque-label">Listening time — ${w.durationMin ? '~' + w.durationMin + ' min' : 'unspecified'}</div>
+              <div class="cue-bar-track"><div class="cue-bar-fill" style="width:${cuePct}%"></div></div>
+              <div class="cue-ticks"><span>0m</span><span>30m</span><span>60m</span><span>120m</span><span>180m+</span></div>
+            </div>
+            ${extraFieldsHtml}
+          </div>
+        </div>`;
+
+      const pedestal = document.getElementById('sleevePedestal');
+      if (pedestal && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        pedestal.addEventListener('mousemove', e => {
+          const rect = pedestal.getBoundingClientRect();
+          const dx = (e.clientX - rect.left) / rect.width - 0.5;
+          const dy = (e.clientY - rect.top) / rect.height - 0.5;
+          pedestal.style.transform = `perspective(600px) rotateY(${dx * 7}deg) rotateX(${-dy * 7}deg)`;
+        });
+        pedestal.addEventListener('mouseleave', () => { pedestal.style.transform = ''; });
+      }
+      pedestal?.addEventListener('click', () => {
+        playKyberChord(w);
+        showToast(`Playing ${w.grammar} chord`);
+      });
+
+      document.getElementById('queueToggleBtn')?.addEventListener('click', () => toggleQueue(w));
+      document.getElementById('randomFromHeroBtn')?.addEventListener('click', () => drawUnheard());
+      document.getElementById('copyCitationBtn')?.addEventListener('click', () => {
+        copyTextSafe(`${w.composer} – ${w.title}${w.best ? ` | ${w.best}` : ''}`);
+        showToast('Citation copied');
+      });
+      document.getElementById('downloadSvgBtn')?.addEventListener('click', () => {
+        const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${w.composer.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-cover.svg`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Cover SVG saved');
+      });
+
+      const currentId = w.id;
+      resolveRealCoverArt(w).then(art => {
+        if (state.activeWorkId !== currentId) return;
+        const tag = document.getElementById('coverSourceTag');
+        if (!art) {
+          if (location.protocol === 'file:' && tag) tag.textContent = 'Art unavailable offline';
+          return;
+        }
+        const img = document.getElementById('realCoverImg');
+        if (img && art.artworkUrl) {
+          img.onload = () => {
+            if (state.activeWorkId !== currentId) return;
+            img.classList.add('loaded');
+            if (tag) tag.textContent = `${art.source}${art.albumName ? ' · ' + art.albumName.slice(0, 20) : ''}`;
+          };
+          img.onerror = () => img.remove();
+          img.src = art.artworkUrl;
+        }
+        const previewMount = document.getElementById('previewMount');
+        if (previewMount && art.previewUrl) {
+          previewMount.innerHTML = `
+            <div class="audio-preview-bar">
+              <div class="audio-preview-meta">
+                <div class="audio-preview-title">30s preview · ${escapeHtml(art.source)}</div>
+                <div class="audio-preview-sub">${escapeHtml(art.trackName || art.albumName || w.title)}</div>
+              </div>
+              <button class="btn btn--primary" type="button" id="previewPlayBtn">Play</button>
+            </div>`;
+          const playBtn = document.getElementById('previewPlayBtn');
+          playBtn?.addEventListener('click', () => {
+            if (!activePreviewAudio) {
+              activePreviewAudio = new Audio(art.previewUrl);
+              activePreviewAudio.onended = () => { playBtn.textContent = 'Play'; };
+            }
+            if (activePreviewAudio.paused) {
+              activePreviewAudio.play().catch(() => showToast('Audio blocked by browser'));
+              playBtn.textContent = 'Pause';
+            } else {
+              activePreviewAudio.pause();
+              playBtn.textContent = 'Play';
+            }
+          });
+        }
+      });
+    }
+
+    function toggleWorkCompletion(workId) {
+      const w = state.works.find(x => x.id === workId);
+      if (!w) return;
+      w.completed = !w.completed;
+      state.completedMap[w.canonKey] = w.completed;
+      saveJson(STORAGE_KEY, state.completedMap);
+      const sealing = w.completed;
+      renderAll();
+      if (sealing && w.id === state.activeWorkId) {
+        const p = document.getElementById('sleevePedestal');
+        if (p) { p.classList.add('cracking'); setTimeout(() => p.classList.remove('cracking'), 900); }
+        registerSeal();
+      }
+    }
+
+    function toggleQueue(w) {
+      const idx = state.queueKeys.indexOf(w.canonKey);
+      if (idx >= 0) {
+        state.queueKeys.splice(idx, 1);
+        showToast(`Removed from program: ${w.title}`);
+      } else {
+        state.queueKeys.push(w.canonKey);
+        showToast(`Added to tonight's program: ${w.title}`);
+      }
+      saveJson(QUEUE_KEY, state.queueKeys);
+      updateQueueBadge();
+      renderDossier();
+    }
+
+    function updateQueueBadge() {
+      document.getElementById('queueCount').textContent = state.queueKeys.length;
+    }
+
+    function renderQueueModal() {
+      const queuedWorks = state.queueKeys.map(k => state.works.find(w => w.canonKey === k)).filter(Boolean);
+      const totalMins = queuedWorks.reduce((s, w) => s + (w.durationMin || 0), 0);
+      if (!queuedWorks.length) {
+        document.getElementById('queueBody').innerHTML = `<div class="state-panel">No works in tonight's program. Open a work's dossier and click "Add to program".</div>`;
+        return;
+      }
+      document.getElementById('queueBody').innerHTML = `
+        <div style="font-size:var(--t-xs);color:var(--session);margin-bottom:var(--s3);">
+          ${queuedWorks.length} works · ~${totalMins} min
+        </div>
+        <div style="display:grid;gap:var(--s2);max-height:50vh;overflow-y:auto;">
+          ${queuedWorks.map(w => `
+            <div class="queue-item">
+              <div class="queue-item-meta">
+                <div class="queue-item-composer">${escapeHtml(w.composer)}</div>
+                <div class="queue-item-title">${escapeHtml(w.title)}</div>
+              </div>
+              <div style="display:flex;gap:var(--s2);align-items:center;">
+                ${w.durationMin ? `<span style="font-size:var(--t-xs);color:var(--ink-3);">~${w.durationMin}m</span>` : ''}
+                <button class="btn" type="button" data-jump-id="${w.id}">View</button>
+                <button class="btn" type="button" data-unqueue-key="${w.canonKey}">Remove</button>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function renderSchemaModal() {
+      const r = state.schemaReport;
+      if (!r) { document.getElementById('schemaBody').innerHTML = '<p style="color:var(--ink-3)">No schema loaded.</p>'; return; }
+      document.getElementById('schemaBody').innerHTML = `
+        <div class="schema-grid">
+          <div class="schema-cell"><div class="schema-cell-k">Sections</div><div class="schema-cell-v">${r.sectionCount}</div></div>
+          <div class="schema-cell"><div class="schema-cell-k">Works</div><div class="schema-cell-v">${r.workCount}</div></div>
+          <div class="schema-cell"><div class="schema-cell-k">With best</div><div class="schema-cell-v">${r.withBest}</div></div>
+          <div class="schema-cell"><div class="schema-cell-k">With alts</div><div class="schema-cell-v">${r.withAlt}</div></div>
+          <div class="schema-cell"><div class="schema-cell-k">With duration</div><div class="schema-cell-v">${r.withDuration}</div></div>
+          <div class="schema-cell"><div class="schema-cell-k">Drift warnings</div><div class="schema-cell-v">${r.driftWarnings}</div></div>
+        </div>
+        ${r.dialects.length ? `<div style="margin-top:var(--s4);font-size:var(--t-xs);color:var(--ink-3);">Dialects detected: ${r.dialects.join(', ')}</div>` : ''}
+        ${r.extraKeys.length ? `<div style="margin-top:var(--s2);font-size:var(--t-xs);color:var(--ink-3);">Extra fields: ${r.extraKeys.join(', ')}</div>` : ''}`;
+    }
+
+    function mountMarkdown(text, label) {
+      const { sections, works, schemaReport } = parseCanonMarkdown(text);
+      state.sections = sections;
+      state.works = works;
+      state.schemaReport = schemaReport;
+      state.sourceLabel = label;
+      state.activeSectionId = 'all';
+      state.activeWorkId = null;
+      applyFilterAndSort();
+      state.activeWorkId = state.filtered[0]?.id || null;
+      renderAll();
+      document.getElementById('sourceSubtitle').textContent = label;
+    }
+
+    // Returns {ok, reason} rather than a bare boolean so a real failure can be
+    // reported honestly — no invented content stands in for a source that
+    // didn't answer.
+    async function fetchMarkdownUrl(url, label, timeoutMs = 4500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+        clearTimeout(timer);
+        if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
+        const text = await res.text();
+        if (!text.trim()) return { ok: false, reason: 'empty response' };
+        document.getElementById('statusDot').className = 'status-dot live';
+        document.getElementById('statusText').textContent = 'Live';
+        mountMarkdown(text, label);
+        return { ok: true };
+      } catch (err) {
+        clearTimeout(timer);
+        const reason = err?.name === 'AbortError' ? `timed out after ${timeoutMs / 1000}s` : 'request blocked or unreachable';
+        return { ok: false, reason };
+      }
+    }
+
+    let lastSyncAttempts = [];
+
+    async function fetchRemoteCanon() {
+      document.getElementById('statusDot').className = 'status-dot';
+      document.getElementById('statusText').textContent = 'Syncing…';
+      renderAstrolabeAxisOnly();
+      lastSyncAttempts = [];
+      for (const url of RAW_CANDIDATES) {
+        const label = url.split('/').slice(-3).join('/');
+        const result = await fetchMarkdownUrl(url, label);
+        lastSyncAttempts.push({ url, ...result });
+        if (result.ok) return;
+      }
+      renderSyncFailure();
+    }
+
+    function renderSyncFailure() {
+      document.getElementById('statusDot').className = 'status-dot error';
+      document.getElementById('statusText').textContent = 'Offline';
+      document.getElementById('sourceSubtitle').textContent = 'No source reachable';
+      const detail = lastSyncAttempts.map(a => `${a.url.split('/').slice(-2).join('/')} — ${a.reason}`).join('<br/>');
+      const panel = `
+        <div class="state-panel sync-failure">
+          <div class="sync-failure-title">⚠ SIGNAL LOST</div>
+          <div class="sync-failure-body">
+            No remote source answered. This usually means the hosting
+            environment's network sandbox is blocking the request — not that
+            the archive is empty.
+          </div>
+          <div class="sync-failure-detail">${detail}</div>
+          <div class="sync-failure-actions">
+            <button class="btn btn--primary" type="button" id="retrySyncBtn">↻ Retry</button>
+            <button class="btn" type="button" id="goImportBtn">Load from file instead</button>
+          </div>
+        </div>`;
+      document.getElementById('manifestList').innerHTML = panel;
+      document.getElementById('dossierStage').innerHTML = `<div class="state-panel">No works loaded — see sync status in the docket.</div>`;
+      document.getElementById('retrySyncBtn')?.addEventListener('click', fetchRemoteCanon);
+      document.getElementById('goImportBtn')?.addEventListener('click', () => document.getElementById('importBtn')?.click());
+    }
+
+    function renderAll(filterChanged) {
+      if (filterChanged) applyFilterAndSort();
+      renderAstrolabe();
+      renderManifest();
+      renderDossier();
+    }
+
+    // ─── EVENT WIRING ────────────────────────────────────────────────────────
+    document.getElementById('astrolabeTrack').addEventListener('click', e => {
+      const btn = e.target.closest('[data-sec]');
+      if (!btn) return;
+      state.activeSectionId = btn.dataset.sec;
+      renderAll();
+    });
+    document.getElementById('astrolabeSvg').addEventListener('click', e => {
+      const seg = e.target.closest('[data-sec]');
+      if (!seg) return;
+      state.activeSectionId = state.activeSectionId === seg.dataset.sec ? 'all' : seg.dataset.sec;
+      renderAll();
+    });
+
+    document.addEventListener('click', e => {
+      const toggleBtn = e.target.closest('[data-toggle-id]');
+      if (toggleBtn) {
+        e.stopPropagation();
+        toggleWorkCompletion(toggleBtn.dataset.toggleId);
+        return;
+      }
+      const jumpBtn = e.target.closest('[data-jump-id]');
+      if (jumpBtn) {
+        state.activeWorkId = jumpBtn.dataset.jumpId;
+        document.getElementById('queueModal').classList.remove('open');
+        renderManifest();
+        renderDossier();
+        return;
+      }
+      const unqueueBtn = e.target.closest('[data-unqueue-key]');
+      if (unqueueBtn) {
+        state.queueKeys = state.queueKeys.filter(k => k !== unqueueBtn.dataset.unqueueKey);
+        saveJson(QUEUE_KEY, state.queueKeys);
+        updateQueueBadge();
+        renderQueueModal();
+        renderDossier();
+        return;
+      }
+      const filterTermBtn = e.target.closest('[data-filter-term]');
+      if (filterTermBtn) {
+        state.search = filterTermBtn.dataset.filterTerm;
+        document.getElementById('searchInput').value = state.search;
+        state.activeSectionId = 'all';
+        renderAll();
+        showToast(`Filtered: ${state.search}`);
+        return;
+      }
+      const row = e.target.closest('[data-work-id]');
+      if (row) {
+        state.activeWorkId = row.dataset.workId;
+        const w = state.works.find(x => x.id === state.activeWorkId);
+        if (w) playKyberChord(w);
+        renderManifest();
+        renderDossier();
+      }
+    });
+
+    document.querySelectorAll('[data-dur]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.durationFilter = btn.dataset.dur;
+        document.querySelectorAll('[data-dur]').forEach(b => b.setAttribute('aria-pressed', b === btn));
+        renderAll(true);
+      });
+    });
+
+    document.getElementById('audioToggleBtn').addEventListener('click', e => {
+      state.audioEnabled = !state.audioEnabled;
+      e.currentTarget.setAttribute('aria-pressed', state.audioEnabled);
+      e.currentTarget.textContent = `Synth ${state.audioEnabled ? 'on' : 'off'}`;
+      if (state.audioEnabled) {
+        const w = state.works.find(x => x.id === state.activeWorkId);
+        if (w) playKyberChord(w);
+      }
+    });
+
+    function drawUnheard() {
+      const pool = state.filtered.filter(w => !w.completed);
+      const source = pool.length ? pool : state.filtered;
+      if (!source.length) return;
+      const pick = source[Math.floor(Math.random() * source.length)];
+      state.activeWorkId = pick.id;
+      playKyberChord(pick);
+      renderManifest();
+      renderDossier();
+      document.querySelector(`[data-work-id="${pick.id}"]`)?.scrollIntoView({ block: 'center' });
+      showToast(`Drew: ${pick.title}`);
+    }
+
+    document.getElementById('randomBtn').addEventListener('click', drawUnheard);
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      if (!state.works.length) return;
+      let md = '';
+      state.sections.forEach(sec => {
+        md += `# ${sec.title}\n\n`;
+        state.works.filter(w => w.sectionId === sec.id).forEach(w => {
+          md += `- [${w.completed ? 'x' : ' '}] ${w.composer} – ${w.title}${w.metaParen ? ` (${w.metaParen})` : ''}\n`;
+          if (w.best) md += `  Best: ${w.best}\n`;
+          if (w.alts.length) md += `  Alt: ${w.alts.join('; ')}\n`;
+          Object.entries(w.extraFields).forEach(([k, v]) => { md += `  ${k}: ${v}\n`; });
+          md += '\n';
+        });
+      });
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'classical-canon-progress.md';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported markdown');
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        document.getElementById('importModal').classList.remove('open');
+        document.getElementById('schemaModal').classList.remove('open');
+        document.getElementById('queueModal').classList.remove('open');
+        return;
+      }
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        document.getElementById('searchInput').focus();
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && document.activeElement?.dataset?.workId) {
+        e.preventDefault();
+        state.activeWorkId = document.activeElement.dataset.workId;
+        renderManifest();
+        renderDossier();
+        return;
+      }
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'j' || e.key === 'k') && state.filtered.length && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        const idx = state.filtered.findIndex(w => w.id === state.activeWorkId);
+        const down = e.key === 'ArrowDown' || e.key === 'j';
+        const nextIdx = down ? Math.min(state.filtered.length - 1, idx + 1) : Math.max(0, idx - 1);
+        state.activeWorkId = state.filtered[nextIdx].id;
+        renderManifest();
+        renderDossier();
+        document.querySelector(`[data-work-id="${state.activeWorkId}"]`)?.scrollIntoView({ block: 'nearest' });
+      }
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.search = e.target.value;
+      if (state.search.trim() && state.activeSectionId !== 'all') state.activeSectionId = 'all';
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => renderAll(true), state.search ? 110 : 0);
+    });
+    document.getElementById('statusFilter').addEventListener('change', e => { state.statusFilter = e.target.value; renderAll(true); });
+    document.getElementById('sortSelect').addEventListener('change', e => { state.sortBy = e.target.value; renderAll(true); });
+    document.getElementById('syncBtn').addEventListener('click', fetchRemoteCanon);
+
+    const importModal = document.getElementById('importModal');
+    const schemaModal = document.getElementById('schemaModal');
+    const queueModal = document.getElementById('queueModal');
+    document.getElementById('importBtn').addEventListener('click', () => importModal.classList.add('open'));
+    document.getElementById('closeImportBtn').addEventListener('click', () => importModal.classList.remove('open'));
+    document.getElementById('schemaBtn').addEventListener('click', () => { renderSchemaModal(); schemaModal.classList.add('open'); });
+    document.getElementById('closeSchemaBtn').addEventListener('click', () => schemaModal.classList.remove('open'));
+    document.getElementById('queueModalBtn').addEventListener('click', () => { renderQueueModal(); queueModal.classList.add('open'); });
+    document.getElementById('closeQueueBtn').addEventListener('click', () => queueModal.classList.remove('open'));
+
+    document.getElementById('fetchCustomUrlBtn').addEventListener('click', async () => {
+      const url = document.getElementById('customUrlInput').value.trim();
+      if (!url) return;
+      const ok = await fetchMarkdownUrl(url, url);
+      if (ok) importModal.classList.remove('open');
+      else showToast('Could not fetch that URL');
+    });
+
+    document.getElementById('driftSampleBtn').addEventListener('click', () => {
+      document.getElementById('pasteInput').value = `### BAROQUE & EARLY (1600–1750)\n Johann Sebastian Bach – Goldberg Variations, BWV 988 (Complete, ~80 min)\nBest: Glenn Gould (piano, 1981)\n\n* [x] Antonio Vivaldi – The Four Seasons\nAlt: Fabio Biondi; Anne-Sophie Mutter\nBest: Nigel Kennedy / English Chamber Orchestra\n\nMODERN DRIFT\nArvo Pärt - Spiegel im Spiegel (~10 min)\nNotes: Minimalist tintinnabuli canon.`;
+    });
+
+    document.getElementById('fileInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => { document.getElementById('pasteInput').value = ev.target.result; };
+      reader.readAsText(file);
+    });
+    document.getElementById('applyImportBtn').addEventListener('click', () => {
+      const txt = document.getElementById('pasteInput').value;
+      if (!txt.trim()) return;
+      document.getElementById('statusDot').className = 'status-dot live';
+      document.getElementById('statusText').textContent = 'User import';
+      mountMarkdown(txt, 'User-imported markdown');
+      importModal.classList.remove('open');
+      showToast('Mounted');
+    });
+    document.getElementById('resetDefaultBtn').addEventListener('click', () => {
+      importModal.classList.remove('open');
+      fetchRemoteCanon();
+    });
+
+    /* ─── HIDDEN MECHANISMS OF THE VAULT ──────────────────────────────────────
+       Not documented anywhere in the UI. Found, not told. */
+
+    console.log('%c◬ VAULT ACCESS LOG', 'color:#3FF0C0;font-family:monospace;font-size:14px;font-weight:bold;');
+    console.log('%cSeal integrity nominal. 2067-pattern chronometer online.\nIf you are reading this: try the conductor\\'s sequence, or click the crest like you mean it.', 'color:#9BA1C9;font-family:monospace;font-size:11px;');
+
+    // Vault serial — a quiet, real-time instrument readout nobody asked for
+    (function tickSerial() {
+      const el = document.getElementById('vaultSerial');
+      if (!el) return;
+      const tick = () => {
+        const d = new Date();
+        const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+        el.textContent = `VLT·${d.getFullYear()}.${String(doy).padStart(3,'0')}·${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      };
+      tick();
+      setInterval(tick, 1000 * 15);
+    })();
+
+    // After 2:00 AM–4:59 AM local, the vault runs a quieter "nightwatch" palette
+    if (new Date().getHours() >= 2 && new Date().getHours() < 5) {
+      document.body.classList.add('vault-dreaming');
+      setTimeout(() => showToast('Nightwatch: the vault keeps low light for you.'), 1400);
+    }
+
+    // Idle ambience — leave it alone for 90s and the vault starts to dream
+    let idleTimer = setTimeout(() => document.body.classList.add('vault-dreaming'), 90000);
+    ['mousemove','keydown','click','touchstart'].forEach(ev => {
+      window.addEventListener(ev, () => {
+        document.body.classList.remove('vault-dreaming');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => document.body.classList.add('vault-dreaming'), 90000);
+      }, { passive: true });
+    });
+
+    // Konami code → conductor mode
+    (function konami() {
+      const seq = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+      let pos = 0;
+      window.addEventListener('keydown', e => {
+        pos = (e.key === seq[pos]) ? pos + 1 : (e.key === seq[0] ? 1 : 0);
+        if (pos === seq.length) {
+          pos = 0;
+          const on = document.body.classList.toggle('conductor-mode');
+          showToast(on ? '🎼 Conductor mode engaged — the vault keeps your tempo now' : 'Conductor mode released');
+        }
+      });
+    })();
+
+    // Click the crest 7 times within 3s → a confession from the vault
+    (function crestSecret() {
+      const crest = document.getElementById('templeCrest');
+      if (!crest) return;
+      let count = 0, timer = null;
+      crest.addEventListener('click', () => {
+        count++;
+        clearTimeout(timer);
+        timer = setTimeout(() => { count = 0; }, 3000);
+        if (count === 7) {
+          count = 0;
+          showToast('"Every seal I keep was once someone\\'s first listen." — the vault');
+          document.querySelector('.brand-lockup').animate(
+            [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }],
+            { duration: 500, easing: 'ease-in-out' }
+          );
+        }
+      });
+    })();
+
+    // "gg" → jump to the first case on the docket (vim-flavored, quietly)
+    (function ggShortcut() {
+      let lastG = 0;
+      window.addEventListener('keydown', e => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key.toLowerCase() !== 'g') return;
+        const now = Date.now();
+        if (now - lastG < 600) {
+          document.getElementById('manifestList')?.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('First case on the docket.');
+          lastG = 0;
+        } else { lastG = now; }
+      });
+    })();
+
+    // Searching the composer whose dossier first demonstrated this archive
+    (function searchWhisper() {
+      const input = document.getElementById('searchInput');
+      if (!input) return;
+      let fired = false;
+      input.addEventListener('input', () => {
+        if (!fired && input.value.trim().toLowerCase() === 'debussy') {
+          fired = true;
+          showToast('Clair de lune: the vault dims its own lights for this one.');
+          setTimeout(() => { fired = false; }, 4000);
+        }
+      });
+    })();
+
+    // Double-click the composer's name → a one-line whisper in the vault's voice
+    const vaultWhispers = [
+      'Some capsules are louder unopened than played.',
+      'A long silence between movements is still a kind of sound.',
+      'The archive does not rank; it only remembers who returned.',
+      'Every key signature is a room. Some you leave the light on in.',
+      'Drift catalogues nothing — it only lets the ear decide.',
+      'The seal breaks the same way every time. The listener never does.'
+    ];
+    document.getElementById('dossierStage')?.addEventListener('dblclick', e => {
+      const nameEl = e.target.closest('#dossierComposerName');
+      if (!nameEl) return;
+      document.querySelector('.vault-whisper')?.remove();
+      const w = document.createElement('div');
+      w.className = 'vault-whisper';
+      w.textContent = vaultWhispers[Math.floor(Math.random() * vaultWhispers.length)];
+      nameEl.appendChild(w);
+      setTimeout(() => w.remove(), 3600);
+    });
+
+    // Sealing capsules — milestone surprises, and a rare golden seal
+    let sealCount = 0;
+    try { sealCount = Object.values(JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')).filter(Boolean).length; } catch {}
+    function registerSeal() {
+      sealCount++;
+      const milestones = { 1: 'First seal broken. The vault takes note.', 10: '10 seals broken — a quiet habit forming.', 25: '25. The vault starts to recognize your footsteps.', 50: 'Half a hundred. Few get this far.', 100: '100 seals. You are the archive\\'s best-kept company.' };
+      if (milestones[sealCount]) { showToast(milestones[sealCount]); return; }
+      if (Math.random() < 0.02) {
+        const el = document.getElementById('archiveToast');
+        showToast('◈ A golden seal — rarer than it should be.');
+        el.classList.add('golden-seal-toast');
+        setTimeout(() => el.classList.remove('golden-seal-toast'), 2400);
+      }
+    }
+
+    fetchRemoteCanon();
+
+    // Watchdog — if nothing has loaded after 10s for any reason not already
+    // caught above, surface the real failure state rather than spin forever.
+    setTimeout(() => {
+      if (!state.works.length) renderSyncFailure();
+    }, 10000);
+  </script>
+</body>
+</html>
