@@ -391,7 +391,7 @@
       color: #060A12;
       font-weight: 600;
     }
-    .btn--primary:hover { background: #3DC0F0; border-color: #3DC0F0; color: #060A12; }
+    .btn--primary:hover { background: var(--ink-1); border-color: var(--ink-1); color: var(--ground); }
     .btn--gold { border-color: var(--verdict); color: var(--verdict); background: var(--verdict-dim); }
 
     /* Telemetry pill */
@@ -587,7 +587,8 @@
       flex-shrink: 0;
     }
 
-    .controls-row-1 { display: grid; grid-template-columns: 1fr auto auto; gap: var(--s2); min-width: 0; }
+    .controls-row-1 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); min-width: 0; }
+    .controls-row-1 .search-input { grid-column: 1 / -1; }
     .controls-row-2 { display: flex; flex-wrap: wrap; gap: var(--s1); align-items: center; }
 
     .search-input {
@@ -929,47 +930,64 @@
 
     .dossier-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 
-    /* ─── AUDIO PREVIEW ───────────────────────────────────────────────────────── */
-    .audio-preview-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--s3);
-      padding: var(--s3) var(--s4);
-      border: 1px solid var(--session-line);
-      border-radius: var(--r-md);
-      background: var(--surface-mid);
-      margin-top: var(--s4);
-    }
-    .audio-preview-meta { min-width: 0; flex: 1; }
-    .audio-preview-title {
-      font-size: var(--t-xs);
-      color: var(--session);
-      font-weight: 500;
-      letter-spacing: 0.03em;
-    }
-    .audio-preview-sub {
-      font-size: var(--t-sm);
-      color: var(--ink-2);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-
-    /* A quieter listening surface and legible catalogue. */
-    .sleeve-pedestal, .sleeve-pedestal.is-heard { animation: none !important; border-radius: 12px; }
-    .audio-preview-bar { align-items: stretch; border-color: var(--rule); border-radius: var(--r-md); }
-    .audio-preview-title { font-weight: 700; letter-spacing: .1em; }
-    .audio-preview-sub { white-space: normal; overflow: visible; color: var(--ink-1); margin: 4px 0; }
-    .audio-preview-bar audio { width: min(100%, 330px); height: 38px; align-self: center; }
-    .audio-preview-bar select { max-width: 100%; padding: 6px 8px; margin-top: 6px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--surface-low); color: var(--ink-1); }
+    /* Listening panel: transport, timeline and recording attribution. */
+    [hidden] { display: none !important; }
+    .sleeve-pedestal, .sleeve-pedestal.is-heard { animation: none !important; border-radius: var(--r-md); }
+    #previewMount { margin: var(--s6) var(--s7) var(--s6); min-width: 0; }
+    .audio-preview-bar { padding: 20px 24px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface-low); min-width: 0; }
+    .player-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .audio-preview-title { color: var(--session); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .player-kind { font-size: 11px; color: var(--ink-3); }
+    .player-title { font-family: var(--font-docket); font-size: 19px; line-height: 1.3; color: var(--ink-1); overflow-wrap: anywhere; }
+    .player-artist { color: var(--ink-2); font-size: 12px; margin-top: 3px; overflow-wrap: anywhere; }
+    .player-transport { display: flex; align-items: center; gap: 16px; margin-top: 18px; min-width: 0; }
+    .player-play { flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--session); color: var(--ground); transition: background 120ms var(--ease), transform 120ms var(--ease); }
+    .player-play:hover { background: var(--ink-1); transform: scale(1.04); }
+    .player-play:active { transform: scale(.97); }
+    .player-play svg, .player-mute svg { width: 19px; height: 19px; fill: currentColor; }
+    .player-timeline { flex: 1 1 180px; min-width: 0; }
+    .player-time { display: flex; justify-content: space-between; color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 11px; margin-top: 4px; }
+    .player-range { display: block; appearance: none; -webkit-appearance: none; width: 100%; height: 20px; background: transparent; cursor: pointer; margin: 0; }
+    .player-range::-webkit-slider-runnable-track { height: 4px; border-radius: 3px; background: linear-gradient(to right, var(--session) 0 var(--range-fill, 0%), var(--surface-raised) var(--range-fill, 0%) 100%); }
+    .player-range::-moz-range-track { height: 4px; border-radius: 3px; background: var(--surface-raised); }
+    .player-range::-moz-range-progress { height: 4px; border-radius: 3px; background: var(--session); }
+    .player-range::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; height: 12px; width: 12px; margin-top: -4px; border-radius: 50%; background: var(--ink-1); }
+    .player-range::-moz-range-thumb { height: 12px; width: 12px; border: 0; border-radius: 50%; background: var(--ink-1); }
+    .player-range:disabled { cursor: default; opacity: .55; }
+    .player-volume { display: flex; align-items: center; gap: 8px; width: 115px; flex: 0 0 115px; }
+    .player-mute { display: grid; place-items: center; flex: 0 0 32px; height: 32px; border-radius: var(--r-sm); color: var(--ink-2); }
+    .player-mute:hover { color: var(--ink-1); background: var(--surface-mid); }
+    .player-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; margin-top: 17px; padding-top: 14px; border-top: 1px solid var(--rule); }
+    .player-source { display: flex; align-items: center; gap: 9px; flex: 1 1 220px; min-width: 0; }
+    .player-source label { color: var(--ink-3); font-size: 11px; white-space: nowrap; }
+    .player-source select { width: 100%; min-width: 0; padding: 8px 30px 8px 10px; border: 1px solid var(--rule); border-radius: var(--r-sm); color: var(--ink-1); background: var(--surface-mid); font-size: 12px; cursor: pointer; }
+    .preview-attribution { font-size: 11px; color: var(--ink-3); }
     .audio-preview-bar a { color: var(--session); text-decoration: none; }
     .audio-preview-bar a:hover { text-decoration: underline; }
-    .preview-attribution, .preview-error { font-size: var(--t-sm); margin-top: 6px; color: var(--ink-2); }
-    .preview-error { color: var(--unresolved); }
-    @media (max-width: 680px) { .audio-preview-bar audio { width: 100%; } }
+    .preview-error { color: var(--unresolved); font-size: 12px; margin-top: 12px; }
+    .preview-retry { margin-top: 10px; }
+    .preview-message { color: var(--ink-2); font-size: 13px; margin-top: 8px; }
+    .preview-message-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 14px; }
+    .recording-plaque, .cue-schematic { border: 1px solid var(--rule); }
+    .dossier-title { line-height: 1.08; overflow-wrap: anywhere; }
+    .select-input { width: 100%; cursor: pointer; }
+    @media (max-width: 820px) {
+      .archive-header { height: auto; min-height: 48px; padding: 10px 16px; flex-wrap: wrap; overflow: visible; }
+      .archive-shell { grid-template-rows: auto auto 1fr; }
+      .brand-lockup { min-width: 0; }
+      .brand-sub, .brand-sep, .vault-serial { display: none; }
+      .header-actions { width: 100%; overflow-x: auto; padding-bottom: 3px; }
+      .header-actions > * { flex-shrink: 0; }
+    }
+    @media (max-width: 680px) {
+      #previewMount { margin: var(--s5); }
+      .audio-preview-bar { padding: 18px; }
+      .player-transport { flex-wrap: wrap; gap: 12px; }
+      .player-timeline { flex: 1 1 calc(100% - 60px); }
+      .player-volume { margin-left: 56px; width: 150px; flex-basis: 150px; }
+      .player-footer { align-items: stretch; flex-direction: column; }
+      .player-source { flex: 0 1 auto; }
+    }
 
     /* ─── RECORDINGS GRID ─────────────────────────────────────────────────────── */
     /* Fluid across the full stage width — no artificial cap tied to the hero's columns */
@@ -1405,6 +1423,7 @@
     let previewGeneration = 0;
     let activeCoverController = null;
     let activePreviewAudio = null;
+    let activePreviewWorkId = null;
     let searchDebounceTimer = null;
     let toastTimer = null;
 
@@ -1960,15 +1979,17 @@
     }
 
     function renderDossier() {
-      if (activePreviewController) activePreviewController.abort();
-      previewGeneration++;
-      if (activePreviewAudio) {
-        activePreviewAudio.pause();
-        activePreviewAudio = null;
-      }
-
       const stage = document.getElementById('dossierStage');
       const w = state.works.find(x => x.id === state.activeWorkId);
+      const previousMount = w && activePreviewWorkId === w.id ? document.getElementById('previewMount') : null;
+      if (previousMount) previousMount.remove();
+      else {
+        if (activePreviewController) activePreviewController.abort();
+        previewGeneration++;
+        if (activePreviewAudio) activePreviewAudio.pause();
+        activePreviewAudio = null;
+        activePreviewWorkId = null;
+      }
       if (!w) {
         stage.innerHTML = `<div class="state-panel">
           <svg class="state-panel-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -2033,7 +2054,6 @@
                 <button class="btn" type="button" id="downloadSvgBtn">Save cover</button>
                 <button class="btn" type="button" id="immersiveToggleBtn">Immersive view</button>
               </div>
-              <div id="previewMount" aria-live="polite"></div>
             </div>
             <div class="dossier-facts">
               <div class="fact-cell accent">
@@ -2059,6 +2079,7 @@
               <button class="btn" type="button" id="randomFromHeroBtn" style="justify-content:flex-start;">Draw another unheard →</button>
             </div>
           </div>
+          <section id="previewMount" aria-label="Recording player"></section>
           <div class="recordings-grid">
             <div class="recording-plaque best">
               <div class="plaque-label">Recommended recording</div>
@@ -2118,7 +2139,8 @@
 
       const currentId = w.id;
       resolveRealCoverArt(w).then(art => applyResolvedArt(w, currentId, art));
-      loadPreviews(w);
+      if (previousMount) document.getElementById('previewMount').replaceWith(previousMount);
+      else { activePreviewWorkId = w.id; loadPreviews(w); }
     }
 
     function applyResolvedArt(w, currentId, art, fallbackTried = false) {
@@ -2246,7 +2268,7 @@
       if (!mount) return;
       const cached = !force && previewCache.get(work.canonKey);
       if (cached?.length) { renderPreviewPlayer(work, cached, isCurrent); return; }
-      mount.innerHTML = '<div class="audio-preview-bar"><div class="audio-preview-meta"><div class="audio-preview-title">LISTEN</div><div class="audio-preview-sub">Searching for a recording…</div></div></div>';
+      mount.innerHTML = '<div class="audio-preview-bar"><div class="audio-preview-title">Listen</div><div class="preview-message" role="status">Searching for a recording…</div></div>';
       const found = [];
       const providers = [findItunesPreviews, findCommonsPreviews, findArchivePreviews];
       await Promise.all(providers.map(async provider => {
@@ -2265,7 +2287,7 @@
         updatePreviewOptions(mount, found);
       } else {
         const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(work.composer + ' ' + work.title)}`;
-        mount.innerHTML = `<div class="audio-preview-bar"><div class="audio-preview-meta"><div class="audio-preview-title">NO RECORDING FOUND</div><div class="audio-preview-sub">Sources may be unavailable or have no close match.</div><a href="${escapeHtml(search)}" target="_blank" rel="noopener noreferrer">Search YouTube ↗</a></div><button class="btn" type="button" id="previewRetryBtn">Try again</button></div>`;
+        mount.innerHTML = `<div class="audio-preview-bar"><div class="audio-preview-title">Listen</div><div class="preview-message">No recording found. Sources may be unavailable or have no close match.</div><div class="preview-message-actions"><button class="btn" type="button" id="previewRetryBtn">Try again</button><a href="${escapeHtml(search)}" target="_blank" rel="noopener noreferrer">Search YouTube ↗</a></div></div>`;
         document.getElementById('previewRetryBtn')?.addEventListener('click', () => loadPreviews(work, true));
       }
     }
@@ -2276,48 +2298,133 @@
       const current = select.value;
       select.innerHTML = candidates.map((item, index) => `<option value="${index}">${escapeHtml(item.source + ' · ' + item.title)}</option>`).join('');
       select.value = current || '0';
-      select.hidden = candidates.length < 2;
+      select.closest('.player-source').hidden = candidates.length < 2;
     }
 
     function renderPreviewPlayer(work, candidates, isCurrent) {
       const mount = document.getElementById('previewMount');
       if (!mount || !isCurrent()) return;
-      mount.innerHTML = `<div class="audio-preview-bar"><div class="audio-preview-meta">
-        <div class="audio-preview-title">LISTEN</div><div class="audio-preview-sub" id="previewDescription"></div>
-        <select id="previewSource" aria-label="Choose a recording" hidden></select>
-        <div class="preview-attribution" id="previewAttribution"></div>
-        <div class="preview-error" id="previewError" role="status"></div><button class="btn preview-retry" type="button" hidden>Search again</button></div>
-        <audio controls preload="none" aria-label="Recording player"></audio></div>`;
+      mount.innerHTML = `<div class="audio-preview-bar">
+        <div class="player-heading"><span class="audio-preview-title">Listen</span><span class="player-kind" id="playerKind"></span></div>
+        <div class="player-title" id="previewDescription"></div><div class="player-artist" id="previewArtist"></div>
+        <div class="player-transport">
+          <button class="player-play" type="button" aria-label="Play recording" title="Play recording"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8v14.4L19 12z"/></svg></button>
+          <div class="player-timeline"><input class="player-range player-seek" type="range" min="0" max="1000" value="0" aria-label="Playback position" disabled><div class="player-time"><span id="playerElapsed">0:00</span><span id="playerDuration">–:––</span></div></div>
+          <div class="player-volume"><button class="player-mute" type="button" aria-label="Mute" title="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm11.5-.7a5 5 0 0 1 0 7.4l1.2 1.5a7 7 0 0 0 0-10.4z"/></svg></button><input class="player-range player-volume-range" type="range" min="0" max="100" value="80" aria-label="Volume"></div>
+        </div>
+        <div class="player-footer"><div class="player-source" hidden><label for="previewSource">Recording</label><select id="previewSource" aria-label="Choose a recording"></select></div><div class="preview-attribution" id="previewAttribution"></div></div>
+        <div class="preview-error" id="previewError" role="status"></div><button class="btn preview-retry" type="button" hidden>Search again</button>
+        <audio preload="metadata"></audio></div>`;
       const audio = mount.querySelector('audio');
       const select = mount.querySelector('select');
       const description = mount.querySelector('#previewDescription');
+      const artist = mount.querySelector('#previewArtist');
+      const kind = mount.querySelector('#playerKind');
       const attribution = mount.querySelector('#previewAttribution');
       const error = mount.querySelector('#previewError');
       const retry = mount.querySelector('.preview-retry');
-      retry.addEventListener('click', () => { audio.pause(); activePreviewAudio = null; loadPreviews(work, true); });
+      const play = mount.querySelector('.player-play');
+      const seek = mount.querySelector('.player-seek');
+      const elapsed = mount.querySelector('#playerElapsed');
+      const duration = mount.querySelector('#playerDuration');
+      const mute = mount.querySelector('.player-mute');
+      const volume = mount.querySelector('.player-volume-range');
+      const playIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8v14.4L19 12z"/></svg>';
+      const pauseIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg>';
+      const speakerIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm11.5-.7a5 5 0 0 1 0 7.4l1.2 1.5a7 7 0 0 0 0-10.4z"/></svg>';
+      const mutedIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12-1.4-1.4 1.4 2.3 3-2.3 3 1.4 1.4 2.3-3 2.3 3 1.4-1.4-2.3-3 2.3-3-1.4-1.4-2.3 3z"/></svg>';
+      const time = seconds => {
+        if (!Number.isFinite(seconds) || seconds < 0) return '–:––';
+        const n = Math.floor(seconds);
+        const minutes = Math.floor(n / 60);
+        return `${minutes}:${String(n % 60).padStart(2, '0')}`;
+      };
+      const setFill = (input, percent) => input.style.setProperty('--range-fill', `${Math.max(0, Math.min(100, percent))}%`);
+      const syncTime = () => {
+        const length = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+        const position = Number.isFinite(audio.currentTime) ? Math.max(0, audio.currentTime) : 0;
+        seek.disabled = !length;
+        seek.value = String(length ? Math.min(1000, Math.round(position / length * 1000)) : 0);
+        seek.setAttribute('aria-valuetext', `${time(position)} of ${time(length || NaN)}`);
+        setFill(seek, Number(seek.value) / 10);
+        elapsed.textContent = time(position);
+        duration.textContent = time(length || NaN);
+      };
+      const syncPlaying = () => {
+        const playing = !audio.paused && !audio.ended;
+        play.innerHTML = playing ? pauseIcon : playIcon;
+        play.setAttribute('aria-label', playing ? 'Pause recording' : 'Play recording');
+        play.title = playing ? 'Pause recording' : 'Play recording';
+      };
+      const syncVolume = () => {
+        const silent = audio.muted || audio.volume === 0;
+        mute.innerHTML = silent ? mutedIcon : speakerIcon;
+        mute.setAttribute('aria-label', silent ? 'Unmute' : 'Mute');
+        mute.title = silent ? 'Unmute' : 'Mute';
+        volume.value = String(Math.round(audio.volume * 100));
+        volume.setAttribute('aria-valuetext', silent ? 'Muted' : `${volume.value}%`);
+        setFill(volume, silent ? 0 : Number(volume.value));
+      };
       activePreviewAudio = audio;
       let index = 0;
+      let requestedPlayback = false;
+      let playAttempt = 0;
+      const failed = new Set();
+      const startPlayback = () => {
+        requestedPlayback = true;
+        const attempt = ++playAttempt;
+        audio.play().catch(() => {
+          if (!isCurrent() || attempt !== playAttempt) return;
+          requestedPlayback = false;
+          syncPlaying();
+          error.textContent = 'Playback was blocked. Try again or choose another recording.';
+        });
+      };
       const choose = (next, autoplay = false) => {
-        index = next;
-        const item = candidates[index];
+        const item = candidates[next];
         if (!item) return;
+        index = next;
         select.value = String(index);
+        playAttempt++;
+        requestedPlayback = autoplay;
+        audio.pause();
         audio.src = safeHttpUrl(item.url);
-        description.textContent = `${item.kind} · ${item.title}${item.artist ? ' — ' + item.artist : ''}`;
+        description.textContent = item.title;
+        artist.textContent = item.artist || work.composer;
+        kind.textContent = item.kind;
         attribution.innerHTML = `${item.source === 'iTunes' ? 'Preview provided courtesy of iTunes · ' : ''}<a href="${escapeHtml(safeHttpUrl(item.page))}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(item.source)} ↗</a>`;
         error.textContent = '';
         retry.hidden = true;
-        if (autoplay) audio.play().catch(() => { error.textContent = 'Press play to start this recording.'; });
+        syncPlaying(); syncTime();
+        if (autoplay) startPlayback();
       };
-      updatePreviewOptions(mount, candidates);
-      choose(0);
-      select.addEventListener('change', () => choose(Number(select.value)));
+      retry.addEventListener('click', () => { audio.pause(); activePreviewAudio = null; loadPreviews(work, true); });
+      play.addEventListener('click', () => {
+        if (audio.paused) startPlayback();
+        else { requestedPlayback = false; playAttempt++; audio.pause(); }
+      });
+      select.addEventListener('change', () => { const playing = !audio.paused; failed.clear(); choose(Number(select.value), playing); });
+      seek.addEventListener('input', () => { if (Number.isFinite(audio.duration) && audio.duration > 0) audio.currentTime = audio.duration * Number(seek.value) / 1000; syncTime(); });
+      volume.addEventListener('input', () => { audio.volume = Number(volume.value) / 100; audio.muted = false; syncVolume(); });
+      mute.addEventListener('click', () => { audio.muted = !audio.muted; if (!audio.muted && audio.volume === 0) audio.volume = 0.8; syncVolume(); });
+      for (const event of ['timeupdate', 'durationchange', 'loadedmetadata', 'emptied']) audio.addEventListener(event, syncTime);
+      for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, syncPlaying);
+      audio.addEventListener('ended', () => { requestedPlayback = false; });
       audio.addEventListener('error', () => {
         if (!isCurrent()) return;
-        if (index + 1 < candidates.length) { choose(index + 1, true); return; }
-        error.textContent = 'This recording could not be played. Choose another source or search again.';
+        playAttempt++;
+        failed.add(index);
+        const next = candidates.findIndex((candidate, i) => !failed.has(i));
+        if (next >= 0) { choose(next, requestedPlayback); return; }
+        requestedPlayback = false;
+        syncPlaying();
+        error.textContent = 'This recording could not be played. Choose another recording or search again.';
         retry.hidden = false;
       });
+      audio.volume = 0.8;
+      updatePreviewOptions(mount, candidates);
+      syncVolume();
+      choose(0);
     }
 
     // ─── IMMERSIVE VIEW ─────────────────────────────────────────────────────
