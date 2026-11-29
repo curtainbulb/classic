@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Chronometer Vault · Sealed Canon, 2067</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Space+Grotesk:wght@400;500;600;700&family=Press+Start+2P&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <!-- No webfont fetch. Every family below is a system/OS-bundled font, so the
+       page paints instantly with zero font network round-trips — only the
+       canon .md list and on-demand cover art ever leave the machine. -->
   <style>
     /* ─── TOKEN SYSTEM ─────────────────────────────────────────────────────────
        Idea: a sealed chronometer vault, 2067 — every work is a capsule of
@@ -51,12 +51,14 @@
       --rule:            rgba(180, 190, 255, 0.09);
       --rule-soft:       rgba(180, 190, 255, 0.05);
 
-      /* Type — Fraunces breathes and swells at size (the vault's living voice),
-         Space Grotesk is the instrument-panel readout */
-      --font-docket:  'Fraunces', Georgia, serif;
-      --font-sys:     'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
-      /* Pixel readout — used sparingly, for instrument numerals and alerts only */
-      --font-pixel:   'Press Start 2P', monospace;
+      /* Type — all system/OS-bundled, zero webfont fetch. Georgia carries the
+         vault's living voice (serif, swells at size); the UI sans is whatever
+         the platform already ships, so first paint never waits on a network. */
+      --font-docket:  Georgia, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', serif;
+      --font-sys:     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+      /* Instrument readout — a locally-available monospace, set wide and bold
+         so it still reads as engraved dial numerals without any bitmap webfont. */
+      --font-pixel:   ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, 'Courier New', monospace;
 
       /* Spacing scale — 4px base */
       --s1: 4px;
@@ -218,6 +220,58 @@
     .brand-lockup { display: flex; align-items: center; gap: var(--s3); flex-shrink: 0; }
     .temple-crest { width: 24px; height: 24px; flex-shrink: 0; }
 
+    /* ─── IMMERSIVE VIEW ──────────────────────────────────────────────────────
+       The open capsule's own cover art becomes the vault's horizon: blurred,
+       dimmed, and drifting, so the one work you're holding fills the room
+       instead of sitting in a 240px box beside a rail of its siblings. */
+    .immersive-backdrop {
+      position: fixed; inset: 0; z-index: -1;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 900ms var(--ease);
+      pointer-events: none;
+    }
+    body.immersive-on .immersive-backdrop { opacity: 1; }
+    .immersive-backdrop-layer {
+      position: absolute; inset: -6%;
+      background-size: cover;
+      background-position: center;
+      filter: blur(60px) saturate(1.3) brightness(0.42);
+      opacity: 0;
+      transform: scale(1.08);
+      transition: opacity 1400ms var(--ease);
+      animation: immersiveDrift 36s var(--ease-breath) infinite;
+    }
+    .immersive-backdrop-layer.is-in { opacity: 1; }
+    @keyframes immersiveDrift {
+      0%, 100% { transform: scale(1.08) translate(0, 0); }
+      50%      { transform: scale(1.16) translate(-1.5%, 1.5%); }
+    }
+    body.immersive-on .archive-header,
+    body.immersive-on .timeline-strip,
+    body.immersive-on .manifest-rail {
+      opacity: 0.22;
+      filter: saturate(0.4);
+      transition: opacity 420ms var(--ease), filter 420ms var(--ease);
+    }
+    body.immersive-on .archive-header:hover,
+    body.immersive-on .timeline-strip:hover,
+    body.immersive-on .manifest-rail:hover { opacity: 1; filter: none; }
+    body.immersive-on .dossier-stage { background: transparent; }
+    body.immersive-on .dossier-hero {
+      background: rgba(10, 11, 20, 0.52);
+      backdrop-filter: blur(18px);
+      border-radius: var(--r-md);
+      border-bottom-color: transparent;
+      margin: var(--s6);
+      box-shadow: 0 30px 80px -20px rgba(0,0,0,0.6);
+    }
+    body.immersive-on .dossier-title { font-size: calc(var(--t-3xl) * 1.08); }
+    #immersiveToggleBtn { white-space: nowrap; }
+    @media (prefers-reduced-motion: reduce) {
+      .immersive-backdrop-layer { animation: none; }
+    }
+
     .brand-title {
       font-family: var(--font-sys);
       font-size: var(--t-sm);
@@ -302,18 +356,18 @@
       background-size: 3px 3px;
     }
 
-    .pixel-frame {
-      border-image-slice: 3;
-      border-image-width: 3px;
-      border-image-repeat: stretch;
-      border-image-source: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='6' height='6'><rect width='6' height='6' fill='none'/><rect width='2' height='2' fill='%233FF0C0'/><rect x='4' width='2' height='2' fill='%233FF0C0'/><rect y='4' width='2' height='2' fill='%233FF0C0'/><rect x='4' y='4' width='2' height='2' fill='%233FF0C0'/></svg>");
-      image-rendering: pixelated;
-    }
     .pixel-readout {
       font-family: var(--font-pixel);
-      image-rendering: pixelated;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 3px;
+      background: var(--surface-low);
+      box-shadow: inset 0 0 0 1px var(--rule), inset 0 1px 2px rgba(0,0,0,0.4);
+      color: var(--session);
+      text-shadow: 0 0 6px var(--session-glow);
     }
-    #templeCrest { image-rendering: pixelated; }
 
     @keyframes stepPulse {
       0%, 100% { opacity: 1; }
@@ -355,10 +409,11 @@
       transition:
         border-color 120ms var(--ease),
         background   120ms var(--ease),
-        color        120ms var(--ease);
+        color        120ms var(--ease),
+        transform    120ms var(--ease);
     }
-    .btn:hover { border-color: var(--session-line); color: var(--ink-1); background: var(--surface-raised); }
-    .btn:active { background: var(--surface-raised); }
+    .btn:hover { border-color: var(--session-line); color: var(--ink-1); background: var(--surface-raised); transform: translateY(-1px); }
+    .btn:active { background: var(--surface-raised); transform: translateY(0); }
     .btn[aria-pressed="true"] { border-color: var(--session); color: var(--session); background: var(--session-dim); }
     .btn--primary {
       background: var(--session);
@@ -1050,7 +1105,7 @@
     }
     .sync-failure-body { color: var(--ink-2); font-size: var(--t-sm); line-height: 1.6; }
     .sync-failure-detail {
-      font-family: 'Space Mono', var(--font-sys);
+      font-family: var(--font-pixel);
       font-size: var(--t-xs);
       color: var(--ink-3);
       background: var(--surface-low);
@@ -1684,6 +1739,65 @@
         </svg>`;
     }
 
+    // Rapid, multi-source cover-art resolution: every source races in parallel
+    // (Promise.any) behind its own 4s timeout, so one slow/rate-limited API
+    // never blocks the others. The 30s preview track is fetched separately,
+    // after art is already on screen, so it can never delay the cover itself.
+    function withTimeout(promise, ms, signal) {
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error('timeout')), ms);
+        promise.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
+        signal?.addEventListener('abort', () => { clearTimeout(t); reject(new Error('aborted')); });
+      });
+    }
+
+    async function fetchFromItunes(query, signal) {
+      const res = await withTimeout(fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=album&limit=3`, { signal }), 4000, signal);
+      if (!res.ok) throw new Error('itunes miss');
+      const json = await res.json();
+      const hit = json.results?.find(r => r.artworkUrl100);
+      if (!hit) throw new Error('itunes no-hit');
+      return {
+        artworkUrl: hit.artworkUrl100.replace('100x100bb', '600x600bb'),
+        albumName: hit.collectionName || '',
+        artistName: hit.artistName || '',
+        source: 'iTunes Archive',
+        _itunesQuery: query
+      };
+    }
+
+    async function fetchFromWikipedia(composer, query, signal) {
+      const titleGuess = `${query}`.trim() || composer;
+      const api = `https://en.wikipedia.org/w/api.php?origin=*&action=query&format=json&prop=pageimages|pageprops&piprop=thumbnail&pithumbsize=600&generator=search&gsrsearch=${encodeURIComponent(titleGuess)}&gsrlimit=1`;
+      const res = await withTimeout(fetch(api, { signal }), 4000, signal);
+      if (!res.ok) throw new Error('wiki miss');
+      const json = await res.json();
+      const pages = json.query?.pages;
+      const page = pages && Object.values(pages)[0];
+      if (!page?.thumbnail?.source) throw new Error('wiki no-image');
+      return {
+        artworkUrl: page.thumbnail.source,
+        albumName: page.title || '',
+        artistName: composer,
+        source: 'Wikipedia'
+      };
+    }
+
+    async function fetchFromMusicBrainz(composer, cleanTitle, signal) {
+      const mbUrl = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(composer + ' ' + cleanTitle)}&fmt=json&limit=1`;
+      const mbRes = await withTimeout(fetch(mbUrl, { signal }), 4000, signal);
+      if (!mbRes.ok) throw new Error('mb miss');
+      const mbJson = await mbRes.json();
+      const rel = mbJson.releases?.[0];
+      if (!rel) throw new Error('mb no-release');
+      return {
+        artworkUrl: `https://coverartarchive.org/release/${rel.id}/front-500`,
+        albumName: rel.title || '',
+        artistName: composer,
+        source: 'MusicBrainz CAA'
+      };
+    }
+
     async function resolveRealCoverArt(work) {
       if (coverArtCache.has(work.canonKey)) return coverArtCache.get(work.canonKey);
 
@@ -1695,59 +1809,38 @@
       const bestArtist = (work.best || '').split('/')[0].replace(/\([^)]*\)/g, '').trim();
       const query = `${work.composer.split(' ').slice(-1)[0]} ${cleanTitle} ${bestArtist}`.trim();
 
+      let payload;
       try {
-        const itunesUrl = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=album&limit=3`;
-        const res = await fetch(itunesUrl, { signal });
-        if (res.ok) {
-          const json = await res.json();
-          const hit = json.results?.find(r => r.artworkUrl100);
-          if (hit) {
-            const payload = {
-              artworkUrl: hit.artworkUrl100.replace('100x100bb', '600x600bb'),
-              albumName: hit.collectionName || '',
-              artistName: hit.artistName || '',
-              source: 'iTunes Archive'
-            };
-            const trackRes = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`, { signal });
-            if (trackRes.ok) {
-              const tJson = await trackRes.ok && await trackRes.json();
-              if (tJson?.results?.[0]?.previewUrl) {
-                payload.previewUrl = tJson.results[0].previewUrl;
-                payload.trackName = tJson.results[0].trackName;
-              }
-            }
-            if (coverArtCache.size >= 200) coverArtCache.delete(coverArtCache.keys().next().value);
-            coverArtCache.set(work.canonKey, payload);
-            return payload;
-          }
-        }
+        payload = await Promise.any([
+          fetchFromItunes(query, signal),
+          fetchFromWikipedia(work.composer, `${work.composer} ${cleanTitle}`, signal),
+          fetchFromMusicBrainz(work.composer, cleanTitle, signal)
+        ]);
       } catch (err) {
-        if (err.name === 'AbortError') return null;
+        if (signal.aborted) return null;
+        payload = null;
+      }
+      if (!payload) return null;
+
+      if (coverArtCache.size >= 200) coverArtCache.delete(coverArtCache.keys().next().value);
+      coverArtCache.set(work.canonKey, payload);
+
+      // Preview track is a nice-to-have; fetch it quietly afterward and patch
+      // the cache + any still-open dossier, never gating the artwork itself.
+      if (payload.source === 'iTunes Archive') {
+        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`, { signal })
+          .then(r => r.ok ? r.json() : null)
+          .then(tJson => {
+            const hit = tJson?.results?.[0];
+            if (!hit?.previewUrl) return;
+            payload.previewUrl = hit.previewUrl;
+            payload.trackName = hit.trackName;
+            if (state.activeWorkId === work.id) attachPreviewBar(work, payload);
+          })
+          .catch(() => {});
       }
 
-      try {
-        const mbUrl = `https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(work.composer + ' ' + cleanTitle)}&fmt=json&limit=1`;
-        const mbRes = await fetch(mbUrl, { signal });
-        if (mbRes.ok) {
-          const mbJson = await mbRes.json();
-          const mbid = mbJson.releases?.[0]?.id;
-          if (mbid) {
-            const payload = {
-              artworkUrl: `https://coverartarchive.org/release/${mbid}/front-500`,
-              albumName: mbJson.releases[0].title || '',
-              artistName: work.composer,
-              source: 'MusicBrainz CAA'
-            };
-            if (coverArtCache.size >= 200) coverArtCache.delete(coverArtCache.keys().next().value);
-            coverArtCache.set(work.canonKey, payload);
-            return payload;
-          }
-        }
-      } catch (err) {
-        if (err.name === 'AbortError') return null;
-      }
-
-      return null;
+      return payload;
     }
 
     function applyFilterAndSort() {
@@ -1961,6 +2054,7 @@
                 </button>
                 <button class="btn" type="button" id="copyCitationBtn">Copy citation</button>
                 <button class="btn" type="button" id="downloadSvgBtn">Save cover</button>
+                <button class="btn" type="button" id="immersiveToggleBtn">Immersive view</button>
               </div>
               <div id="previewMount"></div>
             </div>
@@ -2039,51 +2133,97 @@
         showToast('Cover SVG saved');
       });
 
+      document.getElementById('immersiveToggleBtn')?.addEventListener('click', toggleImmersive);
+
       const currentId = w.id;
-      resolveRealCoverArt(w).then(art => {
-        if (state.activeWorkId !== currentId) return;
-        const tag = document.getElementById('coverSourceTag');
-        if (!art) {
-          if (location.protocol === 'file:' && tag) tag.textContent = 'Art unavailable offline';
-          return;
+      resolveRealCoverArt(w).then(art => applyResolvedArt(w, currentId, art));
+    }
+
+    function applyResolvedArt(w, currentId, art) {
+      if (state.activeWorkId !== currentId) return;
+      const tag = document.getElementById('coverSourceTag');
+      if (!art) {
+        if (location.protocol === 'file:' && tag) tag.textContent = 'Art unavailable offline';
+        return;
+      }
+      const img = document.getElementById('realCoverImg');
+      if (img && art.artworkUrl) {
+        img.onload = () => {
+          if (state.activeWorkId !== currentId) return;
+          img.classList.add('loaded');
+          if (tag) tag.textContent = `${art.source}${art.albumName ? ' · ' + art.albumName.slice(0, 20) : ''}`;
+          mountImmersiveBackdrop(art.artworkUrl);
+        };
+        // One source failing is not the archive failing: quietly try the next
+        // best-guess source rather than leaving an empty frame.
+        img.onerror = () => {
+          if (art._fallbackTried) { img.remove(); return; }
+          art._fallbackTried = true;
+          const next = art.source === 'iTunes Archive'
+            ? fetchFromWikipedia(w.composer, `${w.composer} ${w.title}`, new AbortController().signal)
+            : fetchFromItunes(`${w.composer.split(' ').slice(-1)[0]} ${w.title}`, new AbortController().signal);
+          next.then(a2 => applyResolvedArt(w, currentId, a2)).catch(() => img.remove());
+        };
+        img.src = art.artworkUrl;
+      }
+      if (art.previewUrl) attachPreviewBar(w, art);
+    }
+
+    function attachPreviewBar(w, art) {
+      const previewMount = document.getElementById('previewMount');
+      if (!previewMount || !art.previewUrl) return;
+      previewMount.innerHTML = `
+        <div class="audio-preview-bar">
+          <div class="audio-preview-meta">
+            <div class="audio-preview-title">30s preview · ${escapeHtml(art.source)}</div>
+            <div class="audio-preview-sub">${escapeHtml(art.trackName || art.albumName || w.title)}</div>
+          </div>
+          <button class="btn btn--primary" type="button" id="previewPlayBtn">Play</button>
+        </div>`;
+      const playBtn = document.getElementById('previewPlayBtn');
+      playBtn?.addEventListener('click', () => {
+        if (!activePreviewAudio) {
+          activePreviewAudio = new Audio(art.previewUrl);
+          activePreviewAudio.onended = () => { playBtn.textContent = 'Play'; };
         }
-        const img = document.getElementById('realCoverImg');
-        if (img && art.artworkUrl) {
-          img.onload = () => {
-            if (state.activeWorkId !== currentId) return;
-            img.classList.add('loaded');
-            if (tag) tag.textContent = `${art.source}${art.albumName ? ' · ' + art.albumName.slice(0, 20) : ''}`;
-          };
-          img.onerror = () => img.remove();
-          img.src = art.artworkUrl;
-        }
-        const previewMount = document.getElementById('previewMount');
-        if (previewMount && art.previewUrl) {
-          previewMount.innerHTML = `
-            <div class="audio-preview-bar">
-              <div class="audio-preview-meta">
-                <div class="audio-preview-title">30s preview · ${escapeHtml(art.source)}</div>
-                <div class="audio-preview-sub">${escapeHtml(art.trackName || art.albumName || w.title)}</div>
-              </div>
-              <button class="btn btn--primary" type="button" id="previewPlayBtn">Play</button>
-            </div>`;
-          const playBtn = document.getElementById('previewPlayBtn');
-          playBtn?.addEventListener('click', () => {
-            if (!activePreviewAudio) {
-              activePreviewAudio = new Audio(art.previewUrl);
-              activePreviewAudio.onended = () => { playBtn.textContent = 'Play'; };
-            }
-            if (activePreviewAudio.paused) {
-              activePreviewAudio.play().catch(() => showToast('Audio blocked by browser'));
-              playBtn.textContent = 'Pause';
-            } else {
-              activePreviewAudio.pause();
-              playBtn.textContent = 'Play';
-            }
-          });
+        if (activePreviewAudio.paused) {
+          activePreviewAudio.play().catch(() => showToast('Audio blocked by browser'));
+          playBtn.textContent = 'Pause';
+        } else {
+          activePreviewAudio.pause();
+          playBtn.textContent = 'Play';
         }
       });
     }
+
+    // ─── IMMERSIVE VIEW ─────────────────────────────────────────────────────
+    // A fullscreen backdrop built from the work's own resolved cover art:
+    // blurred, darkened and slowly drifting behind the dossier, so the capsule
+    // you opened fills the whole vault instead of sitting in a small frame.
+    function mountImmersiveBackdrop(artworkUrl) {
+      let bg = document.getElementById('immersiveBackdrop');
+      if (!bg) {
+        bg = document.createElement('div');
+        bg.id = 'immersiveBackdrop';
+        bg.className = 'immersive-backdrop';
+        document.body.prepend(bg);
+      }
+      const layer = document.createElement('div');
+      layer.className = 'immersive-backdrop-layer';
+      layer.style.backgroundImage = `url("${artworkUrl}")`;
+      bg.appendChild(layer);
+      requestAnimationFrame(() => layer.classList.add('is-in'));
+      [...bg.children].slice(0, -2).forEach(el => el.remove());
+    }
+
+    function toggleImmersive() {
+      document.body.classList.toggle('immersive-on');
+      const on = document.body.classList.contains('immersive-on');
+      showToast(on ? 'Immersive view — the vault dims around the capsule' : 'Immersive view off');
+    }
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && document.body.classList.contains('immersive-on')) toggleImmersive();
+    });
 
     function toggleWorkCompletion(workId) {
       const w = state.works.find(x => x.id === workId);
@@ -2447,7 +2587,7 @@
        Not documented anywhere in the UI. Found, not told. */
 
     console.log('%c◬ VAULT ACCESS LOG', 'color:#3FF0C0;font-family:monospace;font-size:14px;font-weight:bold;');
-    console.log('%cSeal integrity nominal. 2067-pattern chronometer online.\nIf you are reading this: try the conductor\\'s sequence, or click the crest like you mean it.', 'color:#9BA1C9;font-family:monospace;font-size:11px;');
+    console.log('%cSeal integrity nominal. 2067-pattern chronometer online.\nIf you are reading this: try the conductor\'s sequence, or click the crest like you mean it.', 'color:#9BA1C9;font-family:monospace;font-size:11px;');
 
     // Vault serial — a quiet, real-time instrument readout nobody asked for
     (function tickSerial() {
@@ -2503,7 +2643,7 @@
         timer = setTimeout(() => { count = 0; }, 3000);
         if (count === 7) {
           count = 0;
-          showToast('"Every seal I keep was once someone\\'s first listen." — the vault');
+          showToast('"Every seal I keep was once someone\'s first listen." — the vault');
           document.querySelector('.brand-lockup').animate(
             [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }],
             { duration: 500, easing: 'ease-in-out' }
@@ -2566,7 +2706,7 @@
     try { sealCount = Object.values(JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')).filter(Boolean).length; } catch {}
     function registerSeal() {
       sealCount++;
-      const milestones = { 1: 'First seal broken. The vault takes note.', 10: '10 seals broken — a quiet habit forming.', 25: '25. The vault starts to recognize your footsteps.', 50: 'Half a hundred. Few get this far.', 100: '100 seals. You are the archive\\'s best-kept company.' };
+      const milestones = { 1: 'First seal broken. The vault takes note.', 10: '10 seals broken — a quiet habit forming.', 25: '25. The vault starts to recognize your footsteps.', 50: 'Half a hundred. Few get this far.', 100: '100 seals. You are the archive\'s best-kept company.' };
       if (milestones[sealCount]) { showToast(milestones[sealCount]); return; }
       if (Math.random() < 0.02) {
         const el = document.getElementById('archiveToast');
