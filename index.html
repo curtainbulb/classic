@@ -23,7 +23,7 @@
       /* Ink */
       --ink-1:    #EEF1FF;
       --ink-2:    #9BA1C9;
-      --ink-3:    #5E6390;
+      --ink-3:    #9299bd;
 
       /* Bioluminescent pulse — the capsule currently in hand, alive */
       --session:         #3FF0C0;
@@ -81,8 +81,8 @@
       --t-3xl:  52px;
 
       /* Radius — capsules and seals curve; the ledger rows stay sharp on purpose */
-      --r-sm: 14px;
-      --r-md: 26px;
+      --r-sm: 8px;
+      --r-md: 12px;
       --r-capsule: 999px;
       --r-blob: 42% 58% 61% 39% / 47% 43% 57% 53%;
 
@@ -96,14 +96,7 @@
     html, body {
       height: 100%;
       overflow: hidden;
-      background:
-        radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.5), transparent),
-        radial-gradient(1px 1px at 65% 75%, rgba(63,240,192,0.4), transparent),
-        radial-gradient(1.5px 1.5px at 85% 15%, rgba(139,108,255,0.5), transparent),
-        radial-gradient(1px 1px at 40% 85%, rgba(255,255,255,0.3), transparent),
-        var(--ground);
-      background-size: 240px 180px, 240px 180px, 300px 240px, 200px 160px, auto;
-      animation: vaultDustDrift 180s linear infinite;
+      background: var(--ground);
       color: var(--ink-1);
       font-family: var(--font-sys);
       font-size: var(--t-base);
@@ -206,11 +199,7 @@
       justify-content: space-between;
       gap: var(--s3);
       padding: 0 var(--s6);
-      border-bottom: 3px solid transparent;
-      border-image-slice: 3;
-      border-image-width: 0 0 3px 0;
-      border-image-repeat: repeat;
-      border-image-source: repeating-linear-gradient(90deg, var(--session) 0 6px, transparent 6px 12px);
+      border-bottom: 1px solid var(--rule);
       background: var(--surface-low);
       overflow: hidden;
       min-height: 0;
@@ -337,25 +326,6 @@
        The vault's displays are glass over a phosphor grid, not flat UI —
        scanlines + dither grain sit over everything; chrome gets a chunky
        pixel-stepped border instead of a smooth one. */
-    body::after {
-      content: "";
-      position: fixed; inset: 0; z-index: 999; pointer-events: none;
-      background: repeating-linear-gradient(
-        0deg, rgba(0,0,0,0.12) 0px, rgba(0,0,0,0.12) 1px,
-        transparent 1px, transparent 3px
-      );
-      mix-blend-mode: overlay;
-      opacity: 0.35;
-    }
-    body::before {
-      content: "";
-      position: fixed; inset: 0; z-index: 998; pointer-events: none;
-      opacity: 0.05;
-      background-image:
-        radial-gradient(circle, #fff 1px, transparent 1px);
-      background-size: 3px 3px;
-    }
-
     .pixel-readout {
       font-family: var(--font-pixel);
       font-weight: 600;
@@ -728,7 +698,7 @@
       border-left: 2px solid var(--session);
       padding-left: calc(var(--s3) - 2px);
     }
-    .work-row.dimmed { opacity: 0.5; transition: opacity 140ms var(--ease), background 140ms var(--ease); }
+    .work-row.dimmed { opacity: 1; }
     .work-row.unresolved .work-row-dur { color: var(--unresolved); font-weight: 600; }
     .work-row:last-child { border-bottom: none; }
 
@@ -867,8 +837,8 @@
       transition: transform 220ms var(--ease);
     }
     .sleeve-pedestal.is-heard { animation: blobMorph 14s var(--ease-breath) infinite, capsuleBreatheHeard 6s var(--ease-breath) infinite; }
-    .sleeve-pedestal:hover { transform: scale(1.025) rotate(-0.6deg); }
-    .sleeve-pedestal:active { transform: scale(0.98); }
+    .sleeve-pedestal:hover { border-color: var(--session-line); }
+
     .sleeve-pedestal::after {
       /* seal-crack sheen that sweeps once on open */
       content: "";
@@ -986,6 +956,20 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+
+    /* A quieter listening surface and legible catalogue. */
+    .sleeve-pedestal, .sleeve-pedestal.is-heard { animation: none !important; border-radius: 12px; }
+    .audio-preview-bar { align-items: stretch; border-color: var(--rule); border-radius: var(--r-md); }
+    .audio-preview-title { font-weight: 700; letter-spacing: .1em; }
+    .audio-preview-sub { white-space: normal; overflow: visible; color: var(--ink-1); margin: 4px 0; }
+    .audio-preview-bar audio { width: min(100%, 330px); height: 38px; align-self: center; }
+    .audio-preview-bar select { max-width: 100%; padding: 6px 8px; margin-top: 6px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--surface-low); color: var(--ink-1); }
+    .audio-preview-bar a { color: var(--session); text-decoration: none; }
+    .audio-preview-bar a:hover { text-decoration: underline; }
+    .preview-attribution, .preview-error { font-size: var(--t-sm); margin-top: 6px; color: var(--ink-2); }
+    .preview-error { color: var(--unresolved); }
+    @media (max-width: 680px) { .audio-preview-bar audio { width: 100%; } }
 
     /* ─── RECORDINGS GRID ─────────────────────────────────────────────────────── */
     /* Fluid across the full stage width — no artificial cap tied to the hero's columns */
@@ -1416,6 +1400,9 @@
     };
 
     const coverArtCache = new Map();
+    const previewCache = new Map();
+    let activePreviewController = null;
+    let previewGeneration = 0;
     let activeCoverController = null;
     let activePreviewAudio = null;
     let searchDebounceTimer = null;
@@ -1745,9 +1732,12 @@
     // after art is already on screen, so it can never delay the cover itself.
     function withTimeout(promise, ms, signal) {
       return new Promise((resolve, reject) => {
-        const t = setTimeout(() => reject(new Error('timeout')), ms);
-        promise.then(v => { clearTimeout(t); resolve(v); }, e => { clearTimeout(t); reject(e); });
-        signal?.addEventListener('abort', () => { clearTimeout(t); reject(new Error('aborted')); });
+        const finish = (fn, value) => { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); fn(value); };
+        const onAbort = () => finish(reject, new Error('aborted'));
+        const timer = setTimeout(() => finish(reject, new Error('timeout')), ms);
+        if (signal?.aborted) { onAbort(); return; }
+        signal?.addEventListener('abort', onAbort, { once: true });
+        promise.then(value => finish(resolve, value), error => finish(reject, error));
       });
     }
 
@@ -1799,9 +1789,9 @@
     }
 
     async function resolveRealCoverArt(work) {
+      if (activeCoverController) activeCoverController.abort();
       if (coverArtCache.has(work.canonKey)) return coverArtCache.get(work.canonKey);
 
-      if (activeCoverController) activeCoverController.abort();
       activeCoverController = new AbortController();
       const { signal } = activeCoverController;
 
@@ -1824,22 +1814,6 @@
 
       if (coverArtCache.size >= 200) coverArtCache.delete(coverArtCache.keys().next().value);
       coverArtCache.set(work.canonKey, payload);
-
-      // Preview track is tried independently of which source won the artwork
-      // race: Wikipedia/MusicBrainz usually have far broader classical-work
-      // coverage than iTunes's album art, so if we only ever asked iTunes for
-      // a preview after it *also* won the art race, most works never got one
-      // even when iTunes genuinely had a 30s clip. Always ask; never block.
-      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`, { signal })
-        .then(r => r.ok ? r.json() : null)
-        .then(tJson => {
-          const hit = tJson?.results?.[0];
-          if (!hit?.previewUrl) return;
-          payload.previewUrl = hit.previewUrl;
-          payload.trackName = hit.trackName;
-          if (state.activeWorkId === work.id) attachPreviewBar(work, payload);
-        })
-        .catch(() => {});
 
       return payload;
     }
@@ -1986,6 +1960,8 @@
     }
 
     function renderDossier() {
+      if (activePreviewController) activePreviewController.abort();
+      previewGeneration++;
       if (activePreviewAudio) {
         activePreviewAudio.pause();
         activePreviewAudio = null;
@@ -2057,7 +2033,7 @@
                 <button class="btn" type="button" id="downloadSvgBtn">Save cover</button>
                 <button class="btn" type="button" id="immersiveToggleBtn">Immersive view</button>
               </div>
-              <div id="previewMount"></div>
+              <div id="previewMount" aria-live="polite"></div>
             </div>
             <div class="dossier-facts">
               <div class="fact-cell accent">
@@ -2103,15 +2079,6 @@
         </div>`;
 
       const pedestal = document.getElementById('sleevePedestal');
-      if (pedestal && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        pedestal.addEventListener('mousemove', e => {
-          const rect = pedestal.getBoundingClientRect();
-          const dx = (e.clientX - rect.left) / rect.width - 0.5;
-          const dy = (e.clientY - rect.top) / rect.height - 0.5;
-          pedestal.style.transform = `perspective(600px) rotateY(${dx * 7}deg) rotateX(${-dy * 7}deg)`;
-        });
-        pedestal.addEventListener('mouseleave', () => { pedestal.style.transform = ''; });
-      }
       pedestal?.addEventListener('click', () => {
         playKyberChord(w);
         showToast(`Playing ${w.grammar} chord`);
@@ -2151,9 +2118,10 @@
 
       const currentId = w.id;
       resolveRealCoverArt(w).then(art => applyResolvedArt(w, currentId, art));
+      loadPreviews(w);
     }
 
-    function applyResolvedArt(w, currentId, art) {
+    function applyResolvedArt(w, currentId, art, fallbackTried = false) {
       if (state.activeWorkId !== currentId) return;
       const tag = document.getElementById('coverSourceTag');
       if (!art) {
@@ -2172,42 +2140,183 @@
         // best-guess source rather than leaving an empty frame.
         img.onerror = () => {
           if (state.activeWorkId !== currentId) return; // dossier moved on; don't waste a fetch
-          if (art._fallbackTried) { img.remove(); return; }
-          art._fallbackTried = true;
+          if (fallbackTried) { img.remove(); return; }
           const next = art.source === 'iTunes Archive'
             ? fetchFromWikipedia(w.composer, `${w.composer} ${w.title}`, new AbortController().signal)
             : fetchFromItunes(`${w.composer.split(' ').slice(-1)[0]} ${w.title}`, new AbortController().signal);
-          next.then(a2 => applyResolvedArt(w, currentId, a2)).catch(() => img.remove());
+          next.then(a2 => applyResolvedArt(w, currentId, a2, true)).catch(() => img.remove());
         };
         img.src = art.artworkUrl;
       }
-      if (art.previewUrl) attachPreviewBar(w, art);
     }
 
-    function attachPreviewBar(w, art) {
-      const previewMount = document.getElementById('previewMount');
-      if (!previewMount || !art.previewUrl) return;
-      previewMount.innerHTML = `
-        <div class="audio-preview-bar">
-          <div class="audio-preview-meta">
-            <div class="audio-preview-title">30s preview · ${escapeHtml(art.source)}</div>
-            <div class="audio-preview-sub">${escapeHtml(art.trackName || art.albumName || w.title)}</div>
-          </div>
-          <button class="btn btn--primary" type="button" id="previewPlayBtn">Play</button>
-        </div>`;
-      const playBtn = document.getElementById('previewPlayBtn');
-      playBtn?.addEventListener('click', () => {
-        if (!activePreviewAudio) {
-          activePreviewAudio = new Audio(art.previewUrl);
-          activePreviewAudio.onended = () => { playBtn.textContent = 'Play'; };
-        }
-        if (activePreviewAudio.paused) {
-          activePreviewAudio.play().catch(() => showToast('Audio blocked by browser'));
-          playBtn.textContent = 'Pause';
-        } else {
-          activePreviewAudio.pause();
-          playBtn.textContent = 'Play';
-        }
+    // Search independently of artwork. Candidates are checked against the work
+    // before being presented; a broad search is worse than an honest miss.
+    function normalizePreviewText(value) {
+      return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    function previewMatches(work, description) {
+      const text = normalizePreviewText(description);
+      const composer = normalizePreviewText(work.composer).split(' ').filter(Boolean).pop();
+      if (!composer || composer === 'unattributed' || !text.includes(composer)) return false;
+      const tokens = normalizePreviewText(work.title).split(' ').filter(token =>
+        token.length > 3 && !['minor', 'major', 'complete', 'selected', 'piano', 'violin', 'concerto', 'symphony', 'sonata', 'quartet', 'music', 'works'].includes(token));
+      const catalogue = normalizePreviewText(work.catalogue);
+      const catNumber = catalogue.match(/\d+[a-z]?/);
+      if (catNumber && new RegExp('(?:^| )' + catNumber[0] + '(?: |$)').test(text)) return true;
+      if (tokens.length) return tokens.some(token => text.includes(token));
+      const numbers = normalizePreviewText(work.title).match(/\b\d+\b/g) || [];
+      return numbers.length > 0 && numbers.some(number => new RegExp('(?:^| )' + number + '(?: |$)').test(text));
+    }
+
+    async function previewJson(url, signal) {
+      const response = await withTimeout(fetch(url, { signal }), 7000, signal);
+      if (!response.ok) throw new Error('Provider unavailable');
+      return response.json();
+    }
+
+    async function findItunesPreviews(work, signal) {
+      const surname = work.composer.split(/\s+/).pop();
+      const shortTitle = work.title.replace(/\([^)]*\)/g, '').replace(/[,.:]/g, ' ').replace(/\s+/g, ' ').trim();
+      const queries = [...new Set([`${surname} ${work.title}`, `${surname} ${shortTitle}`])];
+      const searches = await Promise.allSettled(queries.map(query => previewJson(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=50`, signal)));
+      const results = searches.flatMap(result => result.status === 'fulfilled' ? result.value.results || [] : []);
+      return results.filter((hit, index) => results.findIndex(other => other.previewUrl === hit.previewUrl) === index)
+        .filter(hit => hit.previewUrl && hit.trackViewUrl &&
+        previewMatches(work, `${hit.artistName} ${hit.trackName} ${hit.collectionName}`))
+        .slice(0, 4).map(hit => ({
+          url: hit.previewUrl, page: hit.trackViewUrl, source: 'iTunes',
+          title: hit.trackName || work.title, artist: hit.artistName || '', kind: '30-second preview'
+        }));
+    }
+
+    async function findCommonsPreviews(work, signal) {
+      const query = `${work.composer.split(/\s+/).pop()} ${work.title}`;
+      const params = new URLSearchParams({action:'query', format:'json', origin:'*', generator:'search',
+        gsrsearch: query + ' filetype:audio', gsrnamespace:'6', gsrlimit:'20',
+        prop:'imageinfo', iiprop:'url|mime|extmetadata'});
+      const data = await previewJson(`https://commons.wikimedia.org/w/api.php?${params}`, signal);
+      return Object.values(data.query?.pages || {}).map(page => {
+        const info = page.imageinfo?.[0];
+        return {page, info};
+      }).filter(({page, info}) => info?.url && /^audio\/(mpeg|ogg|wav|webm|mp4|flac)/i.test(info.mime || '') &&
+        previewMatches(work, `${page.title} ${info.extmetadata?.ImageDescription?.value || ''}`))
+        .slice(0, 4).map(({page, info}) => ({
+          url: info.url, page: info.descriptionurl || `https://commons.wikimedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, '_'))}`,
+          source:'Wikimedia Commons', title: page.title.replace(/^File:/, ''), artist:'', kind:'Recording'
+        }));
+    }
+
+    async function findArchivePreviews(work, signal) {
+      const surname = work.composer.split(/\s+/).pop().replace(/[^\p{L}\p{N} -]/gu, '');
+      const title = work.title.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
+      const params = new URLSearchParams({q:`mediatype:audio AND (${surname}) AND (${title})`,
+        'fl[]':'identifier,title,creator', rows:'8', output:'json'});
+      const data = await previewJson(`https://archive.org/advancedsearch.php?${params}`, signal);
+      const docs = (data.response?.docs || []).filter(item => item.identifier &&
+        previewMatches(work, `${item.title || ''} ${item.creator || ''}`)).slice(0, 3);
+      const results = await Promise.allSettled(docs.map(async item => {
+        const meta = await previewJson(`https://archive.org/metadata/${encodeURIComponent(item.identifier)}`, signal);
+        const files = (meta.files || []).filter(f => /\.(mp3|ogg|opus)$/i.test(f.name || '') && !f.private);
+        const matchingFile = files.find(f => previewMatches(work, `${item.creator || ''} ${f.name}`));
+        const file = matchingFile || (files.length === 1 ? files[0] : null);
+        if (!file) return null;
+        return {url:`https://archive.org/download/${encodeURIComponent(item.identifier)}/${file.name.split('/').map(encodeURIComponent).join('/')}`,
+          page:`https://archive.org/details/${encodeURIComponent(item.identifier)}`, source:'Internet Archive',
+          title:item.title || work.title, artist:Array.isArray(item.creator) ? item.creator.join(', ') : (item.creator || ''), kind:'Recording'};
+      }));
+      return results.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
+    }
+
+    function safeHttpUrl(url) {
+      try { const parsed = new URL(url); return parsed.protocol === 'https:' ? parsed.href : ''; }
+      catch { return ''; }
+    }
+
+    async function loadPreviews(work, force = false) {
+      if (activePreviewController) activePreviewController.abort();
+      const controller = new AbortController();
+      activePreviewController = controller;
+      const generation = ++previewGeneration;
+      const isCurrent = () => !controller.signal.aborted && generation === previewGeneration && state.activeWorkId === work.id;
+      const mount = document.getElementById('previewMount');
+      if (!mount) return;
+      const cached = !force && previewCache.get(work.canonKey);
+      if (cached?.length) { renderPreviewPlayer(work, cached, isCurrent); return; }
+      mount.innerHTML = '<div class="audio-preview-bar"><div class="audio-preview-meta"><div class="audio-preview-title">LISTEN</div><div class="audio-preview-sub">Searching for a recording…</div></div></div>';
+      const found = [];
+      const providers = [findItunesPreviews, findCommonsPreviews, findArchivePreviews];
+      await Promise.all(providers.map(async provider => {
+        try {
+          const items = await provider(work, controller.signal);
+          if (!isCurrent()) return;
+          for (const item of items) if (safeHttpUrl(item.url) && safeHttpUrl(item.page) && !found.some(x => x.url === item.url)) found.push(item);
+          if (found.length && !mount.querySelector('audio')) renderPreviewPlayer(work, found, isCurrent);
+          else if (found.length) updatePreviewOptions(mount, found);
+        } catch (error) { /* Other providers can still answer. */ }
+      }));
+      if (!isCurrent()) return;
+      if (found.length) {
+        if (previewCache.size >= 200) previewCache.delete(previewCache.keys().next().value);
+        previewCache.set(work.canonKey, found);
+        updatePreviewOptions(mount, found);
+      } else {
+        const search = `https://www.youtube.com/results?search_query=${encodeURIComponent(work.composer + ' ' + work.title)}`;
+        mount.innerHTML = `<div class="audio-preview-bar"><div class="audio-preview-meta"><div class="audio-preview-title">NO RECORDING FOUND</div><div class="audio-preview-sub">Sources may be unavailable or have no close match.</div><a href="${escapeHtml(search)}" target="_blank" rel="noopener noreferrer">Search YouTube ↗</a></div><button class="btn" type="button" id="previewRetryBtn">Try again</button></div>`;
+        document.getElementById('previewRetryBtn')?.addEventListener('click', () => loadPreviews(work, true));
+      }
+    }
+
+    function updatePreviewOptions(mount, candidates) {
+      const select = mount.querySelector('select');
+      if (!select) return;
+      const current = select.value;
+      select.innerHTML = candidates.map((item, index) => `<option value="${index}">${escapeHtml(item.source + ' · ' + item.title)}</option>`).join('');
+      select.value = current || '0';
+      select.hidden = candidates.length < 2;
+    }
+
+    function renderPreviewPlayer(work, candidates, isCurrent) {
+      const mount = document.getElementById('previewMount');
+      if (!mount || !isCurrent()) return;
+      mount.innerHTML = `<div class="audio-preview-bar"><div class="audio-preview-meta">
+        <div class="audio-preview-title">LISTEN</div><div class="audio-preview-sub" id="previewDescription"></div>
+        <select id="previewSource" aria-label="Choose a recording" hidden></select>
+        <div class="preview-attribution" id="previewAttribution"></div>
+        <div class="preview-error" id="previewError" role="status"></div><button class="btn preview-retry" type="button" hidden>Search again</button></div>
+        <audio controls preload="none" aria-label="Recording player"></audio></div>`;
+      const audio = mount.querySelector('audio');
+      const select = mount.querySelector('select');
+      const description = mount.querySelector('#previewDescription');
+      const attribution = mount.querySelector('#previewAttribution');
+      const error = mount.querySelector('#previewError');
+      const retry = mount.querySelector('.preview-retry');
+      retry.addEventListener('click', () => { audio.pause(); activePreviewAudio = null; loadPreviews(work, true); });
+      activePreviewAudio = audio;
+      let index = 0;
+      const choose = (next, autoplay = false) => {
+        index = next;
+        const item = candidates[index];
+        if (!item) return;
+        select.value = String(index);
+        audio.src = safeHttpUrl(item.url);
+        description.textContent = `${item.kind} · ${item.title}${item.artist ? ' — ' + item.artist : ''}`;
+        attribution.innerHTML = `${item.source === 'iTunes' ? 'Preview provided courtesy of iTunes · ' : ''}<a href="${escapeHtml(safeHttpUrl(item.page))}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(item.source)} ↗</a>`;
+        error.textContent = '';
+        retry.hidden = true;
+        if (autoplay) audio.play().catch(() => { error.textContent = 'Press play to start this recording.'; });
+      };
+      updatePreviewOptions(mount, candidates);
+      choose(0);
+      select.addEventListener('change', () => choose(Number(select.value)));
+      audio.addEventListener('error', () => {
+        if (!isCurrent()) return;
+        if (index + 1 < candidates.length) { choose(index + 1, true); return; }
+        error.textContent = 'This recording could not be played. Choose another source or search again.';
+        retry.hidden = false;
       });
     }
 
