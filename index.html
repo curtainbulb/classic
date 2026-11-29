@@ -1825,20 +1825,21 @@
       if (coverArtCache.size >= 200) coverArtCache.delete(coverArtCache.keys().next().value);
       coverArtCache.set(work.canonKey, payload);
 
-      // Preview track is a nice-to-have; fetch it quietly afterward and patch
-      // the cache + any still-open dossier, never gating the artwork itself.
-      if (payload.source === 'iTunes Archive') {
-        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`, { signal })
-          .then(r => r.ok ? r.json() : null)
-          .then(tJson => {
-            const hit = tJson?.results?.[0];
-            if (!hit?.previewUrl) return;
-            payload.previewUrl = hit.previewUrl;
-            payload.trackName = hit.trackName;
-            if (state.activeWorkId === work.id) attachPreviewBar(work, payload);
-          })
-          .catch(() => {});
-      }
+      // Preview track is tried independently of which source won the artwork
+      // race: Wikipedia/MusicBrainz usually have far broader classical-work
+      // coverage than iTunes's album art, so if we only ever asked iTunes for
+      // a preview after it *also* won the art race, most works never got one
+      // even when iTunes genuinely had a 30s clip. Always ask; never block.
+      fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`, { signal })
+        .then(r => r.ok ? r.json() : null)
+        .then(tJson => {
+          const hit = tJson?.results?.[0];
+          if (!hit?.previewUrl) return;
+          payload.previewUrl = hit.previewUrl;
+          payload.trackName = hit.trackName;
+          if (state.activeWorkId === work.id) attachPreviewBar(work, payload);
+        })
+        .catch(() => {});
 
       return payload;
     }
@@ -2123,6 +2124,19 @@
         showToast('Citation copied');
       });
       document.getElementById('downloadSvgBtn')?.addEventListener('click', () => {
+        // "Save cover" was always saving the generated placeholder sleeve, even
+        // once a real photographic cover had loaded over it — the button
+        // quietly ignored the art it was named after. Now it saves whichever
+        // is actually on screen.
+        const realImg = document.getElementById('realCoverImg');
+        if (realImg?.classList.contains('loaded') && realImg.src) {
+          // Cross-origin images can't be force-downloaded via the `download`
+          // attribute in most browsers, so open it full-size for the person
+          // to save themselves rather than silently falling back to the SVG.
+          window.open(realImg.src, '_blank', 'noopener');
+          showToast('Opened real cover art in a new tab — save it from there');
+          return;
+        }
         const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -2130,7 +2144,7 @@
         a.download = `${w.composer.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-cover.svg`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('Cover SVG saved');
+        showToast('Generated cover SVG saved');
       });
 
       document.getElementById('immersiveToggleBtn')?.addEventListener('click', toggleImmersive);
@@ -2157,6 +2171,7 @@
         // One source failing is not the archive failing: quietly try the next
         // best-guess source rather than leaving an empty frame.
         img.onerror = () => {
+          if (state.activeWorkId !== currentId) return; // dossier moved on; don't waste a fetch
           if (art._fallbackTried) { img.remove(); return; }
           art._fallbackTried = true;
           const next = art.source === 'iTunes Archive'
